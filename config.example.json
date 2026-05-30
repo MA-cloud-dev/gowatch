@@ -1,0 +1,17 @@
+{
+  "mysql_dsn": "root:password@tcp(127.0.0.1:3306)/gowatch?parseTime=true&loc=Local",
+  "admin_addr": ":8080",
+  "worker_count": 100,
+  "task_queue_size": 10000,
+  "result_queue_size": 10000,
+  "scheduler_tick_seconds": 1,
+  "rule_interval_seconds": 10,
+  "rule_window_seconds": 60,
+  "alert_dedup_seconds": 60,
+  "failure_rate_threshold": 20,
+  "consecutive_failures": 3,
+  "latency_threshold_ms": 1000,
+  "storage_max_open_conns": 20,
+  "storage_max_idle_conns": 10,
+  "storage_conn_max_minutes": 5
+}
