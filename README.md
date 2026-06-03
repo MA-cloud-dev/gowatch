@@ -33,10 +33,15 @@ go run ./cmd/mocksvc -mode server -addr :9000
 5. Seed mock targets:
 
 ```bash
-go run ./cmd/mocksvc -mode seed -admin http://localhost:8080 -base-url http://localhost:9000 -count 100 -interval 5
+go run ./cmd/mocksvc -mode seed -config config.json -admin http://localhost:8080 -base-url http://localhost:9000 -count 1000 -interval 5
 ```
 
-Use `-count 300` or `-count 500` for larger concurrency tests.
+Seed mode persists the target-to-scenario mapping in MySQL. Each seed run creates a batch id and writes:
+
+- `mock_scenarios`: scenario expectations, expected alert rules, latency range, fault start, recovery time, and negative-sample flag.
+- `mock_target_scenarios`: each created target id mapped to its scenario and seed batch.
+
+Use `-batch your-batch-id` to set a stable batch id, or omit it to generate one automatically.
 
 ## API
 
@@ -76,3 +81,26 @@ Run MySQL integration tests:
 set GOWATCH_TEST_DSN=root:password@tcp(127.0.0.1:3306)/gowatch_test?parseTime=true&loc=Local
 go test ./internal/storage -run Integration
 ```
+
+## Evaluation
+
+After running a mock service test for the default enterprise window, generate a fixed-format Markdown report:
+
+```bash
+go run ./cmd/evaluator -config config.json -since 15m -batch latest -format md -out doc/evaluation-enterprise.md
+```
+
+Use a recent time window with text output:
+
+```bash
+go run ./cmd/evaluator -config config.json -since 10m -format text
+```
+
+The evaluator uses `mock_target_scenarios` as the primary source of truth. URL inference is only a legacy fallback. The Markdown report always keeps the same sections: summary, scenario overview, positive-sample evaluation, negative-sample evaluation, alert quality, alert storm and deduplication, and conclusions.
+
+Enterprise scenarios include persistent errors, random errors, timeouts, high latency, latency jitter, recovery, offline/online transitions, dependency failures, alert storms, database pressure, and two required negative samples:
+
+- `borderline-slow`: latency stays near the threshold but should not alert.
+- `minor-flaky`: occasional failures stay below the failure-rate threshold and should not alert.
+
+P95 and P99 latency are required in both the overall summary and every scenario row.

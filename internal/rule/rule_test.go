@@ -7,19 +7,14 @@ import (
 	"gowatch/internal/model"
 )
 
-func TestEvaluateFailureRateAndConsecutiveFailures(t *testing.T) {
+func TestEvaluateSustainedFailureRateAndConsecutiveFailures(t *testing.T) {
 	now := time.Unix(1000, 0)
-	cfg := Config{
-		FailureRateThreshold:   20,
-		ConsecutiveFailures:    3,
-		LatencyThresholdMillis: 1000,
-	}
-	results := []model.ProbeResult{
-		row(1, "checkout", true, 100, now.Add(-50*time.Second)),
-		row(1, "checkout", false, 100, now.Add(-40*time.Second)),
-		row(1, "checkout", false, 100, now.Add(-30*time.Second)),
-		row(1, "checkout", false, 100, now.Add(-20*time.Second)),
-	}
+	cfg := enterpriseRuleConfig()
+	results := rows(1, "checkout", now, []bool{
+		false, false, false, false,
+		false, false, false, false,
+		false, false, false, false,
+	}, 100)
 
 	alerts := Evaluate(results, now, cfg)
 	if !hasRule(alerts, RuleFailureRate) {
@@ -30,17 +25,69 @@ func TestEvaluateFailureRateAndConsecutiveFailures(t *testing.T) {
 	}
 }
 
-func TestEvaluateHighLatency(t *testing.T) {
+func TestEvaluateSingleBadWindowDoesNotTriggerFailureRate(t *testing.T) {
 	now := time.Unix(1000, 0)
-	cfg := Config{
-		FailureRateThreshold:   20,
-		ConsecutiveFailures:    3,
-		LatencyThresholdMillis: 1000,
+	cfg := enterpriseRuleConfig()
+	results := rows(1, "checkout", now, []bool{
+		true, true, true, true,
+		true, true, true, true,
+		true, false, false, false,
+	}, 100)
+
+	alerts := Evaluate(results, now, cfg)
+	if hasRule(alerts, RuleFailureRate) {
+		t.Fatalf("unexpected %s alert for one bad sub-window: %#v", RuleFailureRate, alerts)
 	}
-	results := []model.ProbeResult{
-		row(2, "payment", true, 1200, now.Add(-20*time.Second)),
-		row(2, "payment", true, 1400, now.Add(-10*time.Second)),
+	if hasRule(alerts, RuleConsecutiveFailure) {
+		t.Fatalf("unexpected %s alert for three consecutive failures: %#v", RuleConsecutiveFailure, alerts)
 	}
+}
+
+func TestEvaluateMinorFlakyDoesNotTrigger(t *testing.T) {
+	now := time.Unix(1000, 0)
+	cfg := enterpriseRuleConfig()
+	results := rows(1, "minor-flaky", now, []bool{
+		true, true, true, true,
+		true, false, true, true,
+		true, true, true, true,
+	}, 100)
+
+	alerts := Evaluate(results, now, cfg)
+	if len(alerts) != 0 {
+		t.Fatalf("expected no alerts for minor flaky target, got %#v", alerts)
+	}
+}
+
+func TestEvaluateConsecutiveFailuresRequiresFive(t *testing.T) {
+	now := time.Unix(1000, 0)
+	cfg := enterpriseRuleConfig()
+	threeFailures := rows(1, "checkout", now, []bool{
+		true, true, true, true,
+		true, true, true, true,
+		true, false, false, false,
+	}, 100)
+	if alerts := Evaluate(threeFailures, now, cfg); hasRule(alerts, RuleConsecutiveFailure) {
+		t.Fatalf("unexpected %s alert for three consecutive failures: %#v", RuleConsecutiveFailure, alerts)
+	}
+
+	fiveFailures := rows(1, "checkout", now, []bool{
+		true, true, true, true,
+		true, true, true,
+		false, false, false, false, false,
+	}, 100)
+	if alerts := Evaluate(fiveFailures, now, cfg); !hasRule(alerts, RuleConsecutiveFailure) {
+		t.Fatalf("expected %s alert for five consecutive failures, got %#v", RuleConsecutiveFailure, alerts)
+	}
+}
+
+func TestEvaluateSustainedHighLatency(t *testing.T) {
+	now := time.Unix(1000, 0)
+	cfg := enterpriseRuleConfig()
+	results := latencyRows(2, "payment", now, []int64{
+		1200, 1300, 1250, 1220,
+		1400, 1350, 1300, 1450,
+		780, 820, 800, 790,
+	})
 
 	alerts := Evaluate(results, now, cfg)
 	if !hasRule(alerts, RuleHighLatency) {
@@ -49,6 +96,48 @@ func TestEvaluateHighLatency(t *testing.T) {
 	if hasRule(alerts, RuleFailureRate) {
 		t.Fatalf("unexpected failure-rate alert: %#v", alerts)
 	}
+}
+
+func TestEvaluateBorderlineSlowDoesNotTriggerHighLatency(t *testing.T) {
+	now := time.Unix(1000, 0)
+	cfg := enterpriseRuleConfig()
+	results := latencyRows(2, "borderline", now, []int64{
+		520, 560, 610, 580,
+		760, 810, 840, 790,
+		1090, 1060, 1040, 1030,
+	})
+
+	alerts := Evaluate(results, now, cfg)
+	if hasRule(alerts, RuleHighLatency) {
+		t.Fatalf("unexpected %s alert for borderline latency: %#v", RuleHighLatency, alerts)
+	}
+}
+
+func enterpriseRuleConfig() Config {
+	return Config{
+		FailureRateThreshold:   20,
+		ConsecutiveFailures:    5,
+		LatencyThresholdMillis: 1000,
+		MinSamples:             10,
+		ConfirmWindows:         3,
+		RequiredBadWindows:     2,
+	}
+}
+
+func rows(targetID int64, name string, now time.Time, successes []bool, latency int64) []model.ProbeResult {
+	out := make([]model.ProbeResult, 0, len(successes))
+	for i, success := range successes {
+		out = append(out, row(targetID, name, success, latency, now.Add(time.Duration(-55+i*5)*time.Second)))
+	}
+	return out
+}
+
+func latencyRows(targetID int64, name string, now time.Time, latencies []int64) []model.ProbeResult {
+	out := make([]model.ProbeResult, 0, len(latencies))
+	for i, latency := range latencies {
+		out = append(out, row(targetID, name, true, latency, now.Add(time.Duration(-55+i*5)*time.Second)))
+	}
+	return out
 }
 
 func row(targetID int64, name string, success bool, latency int64, checkedAt time.Time) model.ProbeResult {

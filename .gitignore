@@ -1,4 +1,5 @@
 config.json
+.codex-run/
 *.exe
 *.test
 coverage.out

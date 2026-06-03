@@ -32,6 +32,9 @@ type Config struct {
 	FailureRateThreshold   int
 	ConsecutiveFailures    int
 	LatencyThresholdMillis int64
+	MinSamples             int
+	ConfirmWindows         int
+	RequiredBadWindows     int
 }
 
 type Engine struct {
@@ -41,6 +44,11 @@ type Engine struct {
 }
 
 func NewEngine(store Storage, alerts AlertSender, cfg Config) *Engine {
+	cfg = normalizeConfig(cfg)
+	return &Engine{store: store, alerts: alerts, cfg: cfg}
+}
+
+func normalizeConfig(cfg Config) Config {
 	if cfg.Interval <= 0 {
 		cfg.Interval = 10 * time.Second
 	}
@@ -54,12 +62,24 @@ func NewEngine(store Storage, alerts AlertSender, cfg Config) *Engine {
 		cfg.FailureRateThreshold = 20
 	}
 	if cfg.ConsecutiveFailures <= 0 {
-		cfg.ConsecutiveFailures = 3
+		cfg.ConsecutiveFailures = 5
 	}
 	if cfg.LatencyThresholdMillis <= 0 {
 		cfg.LatencyThresholdMillis = 1000
 	}
-	return &Engine{store: store, alerts: alerts, cfg: cfg}
+	if cfg.MinSamples <= 0 {
+		cfg.MinSamples = 10
+	}
+	if cfg.ConfirmWindows <= 0 {
+		cfg.ConfirmWindows = 3
+	}
+	if cfg.RequiredBadWindows <= 0 {
+		cfg.RequiredBadWindows = 2
+	}
+	if cfg.RequiredBadWindows > cfg.ConfirmWindows {
+		cfg.RequiredBadWindows = cfg.ConfirmWindows
+	}
+	return cfg
 }
 
 func (e *Engine) Run(ctx context.Context) {
@@ -105,6 +125,8 @@ func (e *Engine) RunOnce(ctx context.Context, now time.Time) error {
 }
 
 func Evaluate(results []model.ProbeResult, now time.Time, cfg Config) []model.Alert {
+	cfg = normalizeConfig(cfg)
+
 	byTarget := make(map[int64][]model.ProbeResult)
 	for _, r := range results {
 		byTarget[r.TargetID] = append(byTarget[r.TargetID], r)
@@ -120,24 +142,28 @@ func Evaluate(results []model.ProbeResult, now time.Time, cfg Config) []model.Al
 		}
 
 		targetName := rows[len(rows)-1].TargetName
+		if len(rows) < cfg.MinSamples {
+			continue
+		}
+
 		failures := 0
-		var totalLatency int64
 		for _, r := range rows {
 			if !r.Success {
 				failures++
 			}
-			totalLatency += r.LatencyMS
 		}
 
 		failureRate := failures * 100 / len(rows)
-		if failureRate >= cfg.FailureRateThreshold {
+		failureBadWindows := countFailureRateBadWindows(rows, cfg)
+		if failureRate >= cfg.FailureRateThreshold && failureBadWindows >= cfg.RequiredBadWindows {
 			alerts = append(alerts, model.Alert{
 				TargetID:   targetID,
 				TargetName: targetName,
 				RuleName:   RuleFailureRate,
 				Level:      "warning",
-				Message:    fmt.Sprintf("failure rate %d%% in last window, threshold %d%%", failureRate, cfg.FailureRateThreshold),
-				CreatedAt:  now,
+				Message: fmt.Sprintf("failure rate %d%% in last window, bad windows %d/%d, threshold %d%%",
+					failureRate, failureBadWindows, cfg.ConfirmWindows, cfg.FailureRateThreshold),
+				CreatedAt: now,
 			})
 		}
 
@@ -159,18 +185,106 @@ func Evaluate(results []model.ProbeResult, now time.Time, cfg Config) []model.Al
 			})
 		}
 
-		avgLatency := totalLatency / int64(len(rows))
-		if avgLatency >= cfg.LatencyThresholdMillis {
+		avgSuccessLatency, hasSuccessLatency := averageSuccessLatency(rows)
+		latencyBadWindows := countLatencyBadWindows(rows, cfg)
+		if hasSuccessLatency && avgSuccessLatency >= cfg.LatencyThresholdMillis && latencyBadWindows >= cfg.RequiredBadWindows {
 			alerts = append(alerts, model.Alert{
 				TargetID:   targetID,
 				TargetName: targetName,
 				RuleName:   RuleHighLatency,
 				Level:      "warning",
-				Message:    fmt.Sprintf("average latency %dms in last window, threshold %dms", avgLatency, cfg.LatencyThresholdMillis),
-				CreatedAt:  now,
+				Message: fmt.Sprintf("average success latency bad windows %d/%d, threshold %dms",
+					latencyBadWindows, cfg.ConfirmWindows, cfg.LatencyThresholdMillis),
+				CreatedAt: now,
 			})
 		}
 	}
 
 	return alerts
+}
+
+func averageSuccessLatency(rows []model.ProbeResult) (int64, bool) {
+	var totalLatency int64
+	successes := 0
+	for _, r := range rows {
+		if !r.Success {
+			continue
+		}
+		totalLatency += r.LatencyMS
+		successes++
+	}
+	if successes == 0 {
+		return 0, false
+	}
+	return totalLatency / int64(successes), true
+}
+
+func countFailureRateBadWindows(rows []model.ProbeResult, cfg Config) int {
+	bad := 0
+	for _, bucket := range splitConfirmWindows(rows, cfg.ConfirmWindows) {
+		if len(bucket) == 0 {
+			continue
+		}
+		failures := 0
+		for _, r := range bucket {
+			if !r.Success {
+				failures++
+			}
+		}
+		if failures*100/len(bucket) >= cfg.FailureRateThreshold {
+			bad++
+		}
+	}
+	return bad
+}
+
+func countLatencyBadWindows(rows []model.ProbeResult, cfg Config) int {
+	bad := 0
+	for _, bucket := range splitConfirmWindows(rows, cfg.ConfirmWindows) {
+		var totalLatency int64
+		successes := 0
+		for _, r := range bucket {
+			if !r.Success {
+				continue
+			}
+			totalLatency += r.LatencyMS
+			successes++
+		}
+		if successes == 0 {
+			continue
+		}
+		if totalLatency/int64(successes) >= cfg.LatencyThresholdMillis {
+			bad++
+		}
+	}
+	return bad
+}
+
+func splitConfirmWindows(rows []model.ProbeResult, windows int) [][]model.ProbeResult {
+	if len(rows) == 0 {
+		return nil
+	}
+	if windows <= 1 {
+		return [][]model.ProbeResult{rows}
+	}
+
+	start := rows[0].CheckedAt
+	end := rows[len(rows)-1].CheckedAt
+	span := end.Sub(start)
+	if span <= 0 {
+		return [][]model.ProbeResult{rows}
+	}
+
+	buckets := make([][]model.ProbeResult, windows)
+	for _, r := range rows {
+		idx := int(r.CheckedAt.Sub(start) * time.Duration(windows) / span)
+		if idx >= windows {
+			idx = windows - 1
+		}
+		if idx < 0 {
+			idx = 0
+		}
+		buckets[idx] = append(buckets[idx], r)
+	}
+	return buckets
 }

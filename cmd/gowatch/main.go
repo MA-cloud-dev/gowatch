@@ -47,7 +47,9 @@ func main() {
 
 	go scheduler.New(store, cfg.SchedulerTick()).Run(ctx, tasks)
 	worker.NewPool(cfg.WorkerCount).Run(ctx, tasks, results)
-	go writeResults(ctx, store, results)
+	for i := 0; i < cfg.ResultWriterCount; i++ {
+		go writeResults(ctx, store, results, i)
+	}
 
 	ruleCfg := rule.Config{
 		Interval:               cfg.RuleInterval(),
@@ -56,6 +58,9 @@ func main() {
 		FailureRateThreshold:   cfg.FailureRateThreshold,
 		ConsecutiveFailures:    cfg.ConsecutiveFailures,
 		LatencyThresholdMillis: cfg.LatencyThresholdMS,
+		MinSamples:             cfg.RuleMinSamples,
+		ConfirmWindows:         cfg.RuleConfirmWindows,
+		RequiredBadWindows:     cfg.RuleRequiredBadWindows,
 	}
 	go rule.NewEngine(store, alert.NewLogger(store), ruleCfg).Run(ctx)
 
@@ -84,14 +89,14 @@ func main() {
 
 func writeResults(ctx context.Context, store interface {
 	InsertProbeResult(context.Context, model.ProbeResult) error
-}, results <-chan model.ProbeResult) {
+}, results <-chan model.ProbeResult, writerID int) {
 	for {
 		select {
 		case <-ctx.Done():
 			return
 		case r := <-results:
 			if err := store.InsertProbeResult(ctx, r); err != nil {
-				log.Printf("insert probe result failed target_id=%d target_name=%s: %v", r.TargetID, r.TargetName, err)
+				log.Printf("writer=%d insert probe result failed target_id=%d target_name=%s: %v", writerID, r.TargetID, r.TargetName, err)
 			}
 		}
 	}
