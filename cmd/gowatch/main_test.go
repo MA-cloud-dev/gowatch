@@ -1,0 +1,83 @@
+package main
+
+import (
+	"context"
+	"sync"
+	"testing"
+	"time"
+
+	"gowatch/internal/metrics"
+	"gowatch/internal/model"
+)
+
+type fakeResultStore struct {
+	mu      sync.Mutex
+	batches [][]model.ProbeResult
+}
+
+func (f *fakeResultStore) InsertProbeResult(ctx context.Context, r model.ProbeResult) error {
+	return f.InsertProbeResults(ctx, []model.ProbeResult{r})
+}
+
+func (f *fakeResultStore) InsertProbeResults(ctx context.Context, rows []model.ProbeResult) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.batches = append(f.batches, append([]model.ProbeResult(nil), rows...))
+	return nil
+}
+
+func (f *fakeResultStore) batchCount() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return len(f.batches)
+}
+
+func (f *fakeResultStore) batchSize(index int) int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return len(f.batches[index])
+}
+
+func TestWriteResultsFlushesWhenBatchFull(t *testing.T) {
+	store := &fakeResultStore{}
+	results := make(chan model.ProbeResult, 10)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	go writeResults(ctx, store, results, 0, 3, time.Hour, &metrics.Counters{})
+	for i := 0; i < 3; i++ {
+		results <- model.ProbeResult{TargetID: int64(i + 1), CheckedAt: time.Now()}
+	}
+
+	waitFor(t, func() bool { return store.batchCount() == 1 })
+	if got := store.batchSize(0); got != 3 {
+		t.Fatalf("batch size=%d, want 3", got)
+	}
+}
+
+func TestWriteResultsFlushesOnInterval(t *testing.T) {
+	store := &fakeResultStore{}
+	results := make(chan model.ProbeResult, 10)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	go writeResults(ctx, store, results, 0, 100, 20*time.Millisecond, &metrics.Counters{})
+	results <- model.ProbeResult{TargetID: 1, CheckedAt: time.Now()}
+
+	waitFor(t, func() bool { return store.batchCount() == 1 })
+	if got := store.batchSize(0); got != 1 {
+		t.Fatalf("batch size=%d, want 1", got)
+	}
+}
+
+func waitFor(t *testing.T, ok func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(time.Second)
+	for time.Now().Before(deadline) {
+		if ok() {
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatal("condition not met before timeout")
+}

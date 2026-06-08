@@ -98,6 +98,35 @@ func TestEvaluateSustainedHighLatency(t *testing.T) {
 	}
 }
 
+func TestEvaluateLowFrequencySustainedFailureRate(t *testing.T) {
+	now := time.Unix(1000, 0)
+	cfg := enterpriseRuleConfig()
+	results := spacedRows(3, "dependency-failure", now, 10*time.Second, []bool{
+		false, false, false, false, false, false,
+	}, 100)
+
+	alerts := Evaluate(results, now, cfg)
+	if !hasRule(alerts, RuleFailureRate) {
+		t.Fatalf("expected %s alert for low-frequency sustained failure, got %#v", RuleFailureRate, alerts)
+	}
+	if !hasRule(alerts, RuleConsecutiveFailure) {
+		t.Fatalf("expected %s alert for low-frequency sustained failure, got %#v", RuleConsecutiveFailure, alerts)
+	}
+}
+
+func TestEvaluateLowFrequencySustainedHighLatency(t *testing.T) {
+	now := time.Unix(1000, 0)
+	cfg := enterpriseRuleConfig()
+	results := spacedLatencyRows(4, "slow", now, 10*time.Second, []int64{
+		1200, 1300, 1250, 1220, 1400, 1350,
+	})
+
+	alerts := Evaluate(results, now, cfg)
+	if !hasRule(alerts, RuleHighLatency) {
+		t.Fatalf("expected %s alert for low-frequency sustained latency, got %#v", RuleHighLatency, alerts)
+	}
+}
+
 func TestEvaluateBorderlineSlowDoesNotTriggerHighLatency(t *testing.T) {
 	now := time.Unix(1000, 0)
 	cfg := enterpriseRuleConfig()
@@ -136,6 +165,24 @@ func latencyRows(targetID int64, name string, now time.Time, latencies []int64) 
 	out := make([]model.ProbeResult, 0, len(latencies))
 	for i, latency := range latencies {
 		out = append(out, row(targetID, name, true, latency, now.Add(time.Duration(-55+i*5)*time.Second)))
+	}
+	return out
+}
+
+func spacedRows(targetID int64, name string, now time.Time, interval time.Duration, successes []bool, latency int64) []model.ProbeResult {
+	out := make([]model.ProbeResult, 0, len(successes))
+	start := now.Add(-time.Duration(len(successes)-1) * interval)
+	for i, success := range successes {
+		out = append(out, row(targetID, name, success, latency, start.Add(time.Duration(i)*interval)))
+	}
+	return out
+}
+
+func spacedLatencyRows(targetID int64, name string, now time.Time, interval time.Duration, latencies []int64) []model.ProbeResult {
+	out := make([]model.ProbeResult, 0, len(latencies))
+	start := now.Add(-time.Duration(len(latencies)-1) * interval)
+	for i, latency := range latencies {
+		out = append(out, row(targetID, name, true, latency, start.Add(time.Duration(i)*interval)))
 	}
 	return out
 }

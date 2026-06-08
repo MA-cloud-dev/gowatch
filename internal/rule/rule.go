@@ -7,6 +7,7 @@ import (
 	"sort"
 	"time"
 
+	"gowatch/internal/metrics"
 	"gowatch/internal/model"
 )
 
@@ -38,14 +39,19 @@ type Config struct {
 }
 
 type Engine struct {
-	store  Storage
-	alerts AlertSender
-	cfg    Config
+	store   Storage
+	alerts  AlertSender
+	cfg     Config
+	metrics *metrics.Counters
 }
 
-func NewEngine(store Storage, alerts AlertSender, cfg Config) *Engine {
+func NewEngine(store Storage, alerts AlertSender, cfg Config, counters ...*metrics.Counters) *Engine {
 	cfg = normalizeConfig(cfg)
-	return &Engine{store: store, alerts: alerts, cfg: cfg}
+	var m *metrics.Counters
+	if len(counters) > 0 {
+		m = counters[0]
+	}
+	return &Engine{store: store, alerts: alerts, cfg: cfg, metrics: m}
 }
 
 func normalizeConfig(cfg Config) Config {
@@ -115,6 +121,9 @@ func (e *Engine) RunOnce(ctx context.Context, now time.Time) error {
 			return err
 		}
 		if exists {
+			if e.metrics != nil {
+				e.metrics.IncAlertDedupSkip()
+			}
 			continue
 		}
 		if err := e.alerts.Send(ctx, alert); err != nil {
@@ -142,7 +151,8 @@ func Evaluate(results []model.ProbeResult, now time.Time, cfg Config) []model.Al
 		}
 
 		targetName := rows[len(rows)-1].TargetName
-		if len(rows) < cfg.MinSamples {
+		minSamples := effectiveMinSamples(rows, cfg)
+		if len(rows) < minSamples {
 			continue
 		}
 
@@ -217,6 +227,39 @@ func averageSuccessLatency(rows []model.ProbeResult) (int64, bool) {
 		return 0, false
 	}
 	return totalLatency / int64(successes), true
+}
+
+func effectiveMinSamples(rows []model.ProbeResult, cfg Config) int {
+	if len(rows) < 2 || cfg.MinSamples <= cfg.RequiredBadWindows {
+		return cfg.MinSamples
+	}
+
+	intervals := make([]time.Duration, 0, len(rows)-1)
+	for i := 1; i < len(rows); i++ {
+		d := rows[i].CheckedAt.Sub(rows[i-1].CheckedAt)
+		if d > 0 {
+			intervals = append(intervals, d)
+		}
+	}
+	if len(intervals) == 0 {
+		return cfg.MinSamples
+	}
+	sort.Slice(intervals, func(i, j int) bool {
+		return intervals[i] < intervals[j]
+	})
+
+	medianInterval := intervals[len(intervals)/2]
+	if medianInterval <= 0 {
+		return cfg.MinSamples
+	}
+	feasibleSamples := int(cfg.Window / medianInterval)
+	if feasibleSamples < cfg.RequiredBadWindows {
+		feasibleSamples = cfg.RequiredBadWindows
+	}
+	if feasibleSamples < cfg.MinSamples {
+		return feasibleSamples
+	}
+	return cfg.MinSamples
 }
 
 func countFailureRateBadWindows(rows []model.ProbeResult, cfg Config) int {

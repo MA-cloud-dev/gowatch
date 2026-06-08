@@ -8,19 +8,25 @@ import (
 	"strings"
 	"time"
 
+	"gowatch/internal/metrics"
 	"gowatch/internal/model"
 	"gowatch/internal/result"
 )
 
 type Pool struct {
-	count int
+	count   int
+	metrics *metrics.Counters
 }
 
-func NewPool(count int) *Pool {
+func NewPool(count int, counters ...*metrics.Counters) *Pool {
 	if count <= 0 {
 		count = 100
 	}
-	return &Pool{count: count}
+	var m *metrics.Counters
+	if len(counters) > 0 {
+		m = counters[0]
+	}
+	return &Pool{count: count, metrics: m}
 }
 
 func (p *Pool) Run(ctx context.Context, tasks <-chan model.ProbeTask, results chan<- model.ProbeResult) {
@@ -41,6 +47,9 @@ func (p *Pool) runWorker(ctx context.Context, id int, tasks <-chan model.ProbeTa
 			case <-ctx.Done():
 				return
 			default:
+				if p.metrics != nil {
+					p.metrics.IncWorkerDroppedResult()
+				}
 				log.Printf("worker=%d dropped result target_id=%d target_name=%s: result queue full", id, task.Target.ID, task.Target.Name)
 			}
 		}

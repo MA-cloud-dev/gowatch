@@ -64,6 +64,7 @@ type Dataset struct {
 	Targets         []model.Target
 	Results         []model.ProbeResult
 	Alerts          []model.Alert
+	AlertEvents     []model.AlertEvent
 	Since           *time.Time
 	BatchID         string
 	TargetScenarios map[int64]ScenarioDefinition
@@ -357,6 +358,10 @@ func (r *Repository) LoadBatch(ctx context.Context, since *time.Time, batchID st
 	if err != nil {
 		return Dataset{}, err
 	}
+	alertEvents, err := r.loadAlertEvents(ctx, since)
+	if err != nil {
+		return Dataset{}, err
+	}
 	targetScenarios, resolvedBatchID, err := r.loadTargetScenarios(ctx, batchID)
 	if err != nil {
 		return Dataset{}, err
@@ -365,11 +370,13 @@ func (r *Repository) LoadBatch(ctx context.Context, since *time.Time, batchID st
 		targets = filterTargetsByScenario(targets, targetScenarios)
 		results = filterResultsByScenario(results, targetScenarios)
 		alerts = filterAlertsByScenario(alerts, targetScenarios)
+		alertEvents = filterAlertEventsByScenario(alertEvents, targetScenarios)
 	}
 	return Dataset{
 		Targets:         targets,
 		Results:         results,
 		Alerts:          alerts,
+		AlertEvents:     alertEvents,
 		Since:           since,
 		BatchID:         resolvedBatchID,
 		TargetScenarios: targetScenarios,
@@ -444,6 +451,35 @@ func (r *Repository) loadAlerts(ctx context.Context, since *time.Time) ([]model.
 		alerts = append(alerts, a)
 	}
 	return alerts, rows.Err()
+}
+
+func (r *Repository) loadAlertEvents(ctx context.Context, since *time.Time) ([]model.AlertEvent, error) {
+	query := `SELECT id, event_key, rule_name, level, scope, affected_count, sample_targets, message, first_seen_at, last_seen_at, created_at FROM alert_events`
+	args := []any{}
+	if since != nil {
+		query += ` WHERE last_seen_at >= ?`
+		args = append(args, *since)
+	}
+	query += ` ORDER BY last_seen_at ASC`
+
+	rows, err := r.db.QueryContext(ctx, query, args...)
+	if err != nil {
+		if isMissingTable(err) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	defer rows.Close()
+
+	var events []model.AlertEvent
+	for rows.Next() {
+		var e model.AlertEvent
+		if err := rows.Scan(&e.ID, &e.EventKey, &e.RuleName, &e.Level, &e.Scope, &e.AffectedCount, &e.SampleTargets, &e.Message, &e.FirstSeenAt, &e.LastSeenAt, &e.CreatedAt); err != nil {
+			return nil, err
+		}
+		events = append(events, e)
+	}
+	return events, rows.Err()
 }
 
 func (r *Repository) loadTargetScenarios(ctx context.Context, batchID string) (map[int64]ScenarioDefinition, string, error) {
@@ -656,7 +692,7 @@ func Analyze(data Dataset, cfg Config, now time.Time) Report {
 			}
 		}
 	}
-	report.StormStats = buildStormStats(data.Alerts)
+	report.StormStats = buildStormStats(data.Alerts, data.AlertEvents)
 
 	var alertLatencyTotal int64
 	var alertLatencyCount int64
@@ -936,6 +972,20 @@ func filterAlertsByScenario(alerts []model.Alert, mappings map[int64]ScenarioDef
 	return filtered
 }
 
+func filterAlertEventsByScenario(events []model.AlertEvent, mappings map[int64]ScenarioDefinition) []model.AlertEvent {
+	scopes := map[string]bool{}
+	for _, scenario := range mappings {
+		scopes[scenario.Name] = true
+	}
+	filtered := make([]model.AlertEvent, 0, len(events))
+	for _, event := range events {
+		if scopes[event.Scope] {
+			filtered = append(filtered, event)
+		}
+	}
+	return filtered
+}
+
 func nullableTime(t *time.Time) any {
 	if t == nil {
 		return nil
@@ -1076,7 +1126,10 @@ func percentile(values []int64, p int) int64 {
 	return sorted[rank]
 }
 
-func buildStormStats(alerts []model.Alert) StormStats {
+func buildStormStats(alerts []model.Alert, events []model.AlertEvent) StormStats {
+	if len(events) > 0 {
+		return buildStormStatsFromEvents(events)
+	}
 	stats := StormStats{TotalAlerts: len(alerts)}
 	targets := map[int64]bool{}
 	byMinute := map[time.Time]int{}
@@ -1096,6 +1149,36 @@ func buildStormStats(alerts []model.Alert) StormStats {
 		byRule[key] = stat
 	}
 	stats.DeduplicatedTargets = len(targets)
+	for _, stat := range byRule {
+		stats.AlertsByRule = append(stats.AlertsByRule, stat)
+	}
+	sort.Slice(stats.AlertsByRule, func(i, j int) bool {
+		if stats.AlertsByRule[i].RuleName != stats.AlertsByRule[j].RuleName {
+			return stats.AlertsByRule[i].RuleName < stats.AlertsByRule[j].RuleName
+		}
+		return stats.AlertsByRule[i].Level < stats.AlertsByRule[j].Level
+	})
+	return stats
+}
+
+func buildStormStatsFromEvents(events []model.AlertEvent) StormStats {
+	stats := StormStats{TotalAlerts: len(events)}
+	byMinute := map[time.Time]int{}
+	byRule := map[string]AlertRuleStat{}
+	for _, e := range events {
+		stats.DeduplicatedTargets += e.AffectedCount
+		minute := e.LastSeenAt.Truncate(time.Minute)
+		byMinute[minute]++
+		if byMinute[minute] > stats.PeakAlertsPerMinute {
+			stats.PeakAlertsPerMinute = byMinute[minute]
+		}
+		key := e.RuleName + "\x00" + e.Level
+		stat := byRule[key]
+		stat.RuleName = e.RuleName
+		stat.Level = e.Level
+		stat.Count++
+		byRule[key] = stat
+	}
 	for _, stat := range byRule {
 		stats.AlertsByRule = append(stats.AlertsByRule, stat)
 	}

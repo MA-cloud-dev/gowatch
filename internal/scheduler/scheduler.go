@@ -7,6 +7,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"gowatch/internal/metrics"
 	"gowatch/internal/model"
 )
 
@@ -15,20 +16,26 @@ type TargetSource interface {
 }
 
 type Scheduler struct {
-	source TargetSource
-	tick   time.Duration
-	next   map[int64]time.Time
-	seq    uint64
+	source  TargetSource
+	tick    time.Duration
+	next    map[int64]time.Time
+	seq     uint64
+	metrics *metrics.Counters
 }
 
-func New(source TargetSource, tick time.Duration) *Scheduler {
+func New(source TargetSource, tick time.Duration, counters ...*metrics.Counters) *Scheduler {
 	if tick <= 0 {
 		tick = time.Second
 	}
+	var m *metrics.Counters
+	if len(counters) > 0 {
+		m = counters[0]
+	}
 	return &Scheduler{
-		source: source,
-		tick:   tick,
-		next:   make(map[int64]time.Time),
+		source:  source,
+		tick:    tick,
+		next:    make(map[int64]time.Time),
+		metrics: m,
 	}
 }
 
@@ -66,7 +73,11 @@ func (s *Scheduler) TickOnce(ctx context.Context, now time.Time, tasks chan<- mo
 		}
 
 		nextAt, ok := s.next[t.ID]
-		if ok && now.Before(nextAt) {
+		if !ok {
+			nextAt = now.Add(initialJitter(t))
+			s.next[t.ID] = nextAt
+		}
+		if now.Before(nextAt) {
 			continue
 		}
 
@@ -83,6 +94,9 @@ func (s *Scheduler) TickOnce(ctx context.Context, now time.Time, tasks chan<- mo
 		case <-ctx.Done():
 			return ctx.Err()
 		default:
+			if s.metrics != nil {
+				s.metrics.IncSchedulerDroppedTask()
+			}
 			log.Printf("scheduler dropped task target_id=%d target_name=%s: task queue full", t.ID, t.Name)
 		}
 	}
@@ -93,4 +107,11 @@ func (s *Scheduler) TickOnce(ctx context.Context, now time.Time, tasks chan<- mo
 		}
 	}
 	return nil
+}
+
+func initialJitter(t model.Target) time.Duration {
+	if t.IntervalSec <= 1 {
+		return 0
+	}
+	return time.Duration(t.ID%int64(t.IntervalSec)) * time.Second
 }

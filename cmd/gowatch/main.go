@@ -12,6 +12,7 @@ import (
 
 	"gowatch/internal/alert"
 	"gowatch/internal/config"
+	"gowatch/internal/metrics"
 	"gowatch/internal/model"
 	"gowatch/internal/rule"
 	"gowatch/internal/scheduler"
@@ -44,12 +45,14 @@ func main() {
 
 	tasks := make(chan model.ProbeTask, cfg.TaskQueueSize)
 	results := make(chan model.ProbeResult, cfg.ResultQueueSize)
+	counters := &metrics.Counters{}
 
-	go scheduler.New(store, cfg.SchedulerTick()).Run(ctx, tasks)
-	worker.NewPool(cfg.WorkerCount).Run(ctx, tasks, results)
+	go scheduler.New(store, cfg.SchedulerTick(), counters).Run(ctx, tasks)
+	worker.NewPool(cfg.WorkerCount, counters).Run(ctx, tasks, results)
 	for i := 0; i < cfg.ResultWriterCount; i++ {
-		go writeResults(ctx, store, results, i)
+		go writeResults(ctx, store, results, i, cfg.ResultBatchSize, cfg.ResultFlushInterval(), counters)
 	}
+	go counters.RunLogger(ctx, cfg.MetricsLogInterval())
 
 	ruleCfg := rule.Config{
 		Interval:               cfg.RuleInterval(),
@@ -62,7 +65,8 @@ func main() {
 		ConfirmWindows:         cfg.RuleConfirmWindows,
 		RequiredBadWindows:     cfg.RuleRequiredBadWindows,
 	}
-	go rule.NewEngine(store, alert.NewLogger(store), ruleCfg).Run(ctx)
+	alerts := alert.NewAggregator(store, cfg.AlertAggregateWindow(), cfg.AlertAggregateMinTargets, counters)
+	go rule.NewEngine(store, alerts, ruleCfg, counters).Run(ctx)
 
 	server := &http.Server{
 		Addr:              cfg.AdminAddr,
@@ -89,15 +93,48 @@ func main() {
 
 func writeResults(ctx context.Context, store interface {
 	InsertProbeResult(context.Context, model.ProbeResult) error
-}, results <-chan model.ProbeResult, writerID int) {
+	InsertProbeResults(context.Context, []model.ProbeResult) error
+}, results <-chan model.ProbeResult, writerID int, batchSize int, flushInterval time.Duration, counters *metrics.Counters) {
+	if batchSize <= 0 {
+		batchSize = 500
+	}
+	if flushInterval <= 0 {
+		flushInterval = time.Second
+	}
+	ticker := time.NewTicker(flushInterval)
+	defer ticker.Stop()
+
+	batch := make([]model.ProbeResult, 0, batchSize)
+	flush := func() {
+		if len(batch) == 0 {
+			return
+		}
+		rows := append([]model.ProbeResult(nil), batch...)
+		batch = batch[:0]
+		if err := store.InsertProbeResults(ctx, rows); err != nil {
+			if counters != nil {
+				counters.IncResultBatchInsertFailure()
+			}
+			log.Printf("writer=%d insert probe result batch failed rows=%d: %v", writerID, len(rows), err)
+			return
+		}
+		if counters != nil {
+			counters.AddResultBatch(len(rows))
+		}
+	}
+
 	for {
 		select {
 		case <-ctx.Done():
+			flush()
 			return
 		case r := <-results:
-			if err := store.InsertProbeResult(ctx, r); err != nil {
-				log.Printf("writer=%d insert probe result failed target_id=%d target_name=%s: %v", writerID, r.TargetID, r.TargetName, err)
+			batch = append(batch, r)
+			if len(batch) >= batchSize {
+				flush()
 			}
+		case <-ticker.C:
+			flush()
 		}
 	}
 }

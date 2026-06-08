@@ -53,6 +53,43 @@ func TestIntegrationMySQLStorage(t *testing.T) {
 	if err := store.InsertProbeResult(ctx, result); err != nil {
 		t.Fatalf("insert result: %v", err)
 	}
+	if err := store.InsertProbeResults(ctx, []model.ProbeResult{
+		{
+			TargetID:   target.ID,
+			TargetName: target.Name,
+			URL:        target.URL,
+			Success:    true,
+			StatusCode: 200,
+			LatencyMS:  13,
+			CheckedAt:  time.Now(),
+		},
+		{
+			TargetID:   target.ID,
+			TargetName: target.Name,
+			URL:        target.URL,
+			Success:    false,
+			StatusCode: 500,
+			LatencyMS:  14,
+			CheckedAt:  time.Now(),
+		},
+	}); err != nil {
+		t.Fatalf("insert result batch: %v", err)
+	}
+
+	if err := store.UpsertAlertEvent(ctx, model.AlertEvent{
+		EventKey:      "integration-event",
+		RuleName:      "failure_rate",
+		Level:         "incident",
+		Scope:         "integration",
+		AffectedCount: 3,
+		SampleTargets: "integration-target",
+		Message:       "integration event",
+		FirstSeenAt:   time.Now(),
+		LastSeenAt:    time.Now(),
+		CreatedAt:     time.Now(),
+	}); err != nil {
+		t.Fatalf("upsert alert event: %v", err)
+	}
 
 	rows, err := store.ListWindowResults(ctx, time.Now().Add(-time.Minute))
 	if err != nil {

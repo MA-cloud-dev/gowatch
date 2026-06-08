@@ -20,6 +20,8 @@ func main() {
 	format := flag.String("format", "text", "report format: text or md")
 	out := flag.String("out", "", "report output path, stdout when empty")
 	batch := flag.String("batch", "latest", "mock scenario batch id, latest, all, or empty for legacy URL inference")
+	baselineReport := flag.String("baseline-report", "", "baseline markdown report path used for compare mode")
+	compareOut := flag.String("compare-out", "", "compare markdown report output path")
 	flag.Parse()
 
 	cfg, err := config.Load(*configPath)
@@ -58,11 +60,8 @@ func main() {
 	if strings.TrimSpace(*out) == "" {
 		writer = os.Stdout
 	} else {
-		dir := filepath.Dir(*out)
-		if dir != "." {
-			if err := os.MkdirAll(dir, 0755); err != nil {
-				log.Fatalf("create report directory: %v", err)
-			}
+		if err := mkdirParent(*out); err != nil {
+			log.Fatalf("create report directory: %v", err)
 		}
 		writer, err = os.Create(*out)
 		if err != nil {
@@ -89,6 +88,29 @@ func main() {
 		}
 		log.Printf("wrote report %s", *out)
 	}
+
+	if strings.TrimSpace(*baselineReport) != "" && strings.TrimSpace(*compareOut) != "" {
+		baseline, err := evaluation.ParseMarkdownSummary(*baselineReport)
+		if err != nil {
+			log.Fatalf("parse baseline report: %v", err)
+		}
+		if err := mkdirParent(*compareOut); err != nil {
+			log.Fatalf("create compare report directory: %v", err)
+		}
+		file, err := os.Create(*compareOut)
+		if err != nil {
+			log.Fatalf("create compare report: %v", err)
+		}
+		defer file.Close()
+		compare := evaluation.CompareReport{
+			Baseline: baseline,
+			Current:  evaluation.SummaryFromReport(report),
+		}
+		if err := evaluation.WriteCompareMarkdown(file, compare); err != nil {
+			log.Fatalf("write compare report: %v", err)
+		}
+		log.Printf("wrote compare report %s", *compareOut)
+	}
 }
 
 func parseSince(raw string, now time.Time) (*time.Time, error) {
@@ -108,4 +130,12 @@ func parseSince(raw string, now time.Time) (*time.Time, error) {
 	}
 	since := now.Add(-d)
 	return &since, nil
+}
+
+func mkdirParent(path string) error {
+	dir := filepath.Dir(path)
+	if dir == "." {
+		return nil
+	}
+	return os.MkdirAll(dir, 0755)
 }

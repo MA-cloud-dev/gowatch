@@ -39,3 +39,17 @@ type Alert struct {
 	Message    string    `json:"message"`
 	CreatedAt  time.Time `json:"created_at"`
 }
+
+type AlertEvent struct {
+	ID            int64     `json:"id"`
+	EventKey      string    `json:"event_key"`
+	RuleName      string    `json:"rule_name"`
+	Level         string    `json:"level"`
+	Scope         string    `json:"scope"`
+	AffectedCount int       `json:"affected_count"`
+	SampleTargets string    `json:"sample_targets"`
+	Message       string    `json:"message"`
+	FirstSeenAt   time.Time `json:"first_seen_at"`
+	LastSeenAt    time.Time `json:"last_seen_at"`
+	CreatedAt     time.Time `json:"created_at"`
+}

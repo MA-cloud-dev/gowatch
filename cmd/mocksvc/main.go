@@ -161,6 +161,7 @@ type scenarioSeedSpec struct {
 	Description         string
 	Weight              int
 	TimeoutMS           int
+	IntervalSec         int
 	ExpectedSuccessRate float64
 	LatencyMinMS        int64
 	LatencyMaxMS        int64
@@ -232,7 +233,7 @@ func seedTargets(adminURL, baseURL string, count int, interval int, dsn string, 
 			URL:         buildScenarioURLForTarget(baseURL, spec.Path, batchID, startAt, i+1),
 			Method:      http.MethodGet,
 			TimeoutMS:   timeoutForSpec(spec),
-			IntervalSec: interval,
+			IntervalSec: intervalForSpec(spec, interval),
 			Enabled:     true,
 		}
 		body, err := json.Marshal(req)
@@ -278,19 +279,19 @@ func timeoutForPath(path string) int {
 
 func enterpriseScenarioSpecs() []scenarioSeedSpec {
 	return []scenarioSeedSpec{
-		{Name: "ok", Path: "/ok", Description: "healthy baseline services", Weight: 80, TimeoutMS: 5000, ExpectedSuccessRate: 100, LatencyMinMS: 0, LatencyMaxMS: 50, FaultOffset: -1, NegativeSample: true},
-		{Name: "always-500", Path: "/always-500", Description: "persistent HTTP 500 service failure", Weight: 80, TimeoutMS: 1000, ExpectedSuccessRate: 0, LatencyMinMS: 0, LatencyMaxMS: 50, ExpectedAlertRules: rule.RuleFailureRate + "," + rule.RuleConsecutiveFailure, FaultOffset: 0},
-		{Name: "random-500", Path: "/random-500", Description: "random 30% HTTP 500 failure", Weight: 80, TimeoutMS: 1000, ExpectedSuccessRate: 70, LatencyMinMS: 0, LatencyMaxMS: 50, ExpectedAlertRules: rule.RuleFailureRate, FaultOffset: 0},
-		{Name: "timeout", Path: "/timeout", Description: "request timeout under target timeout", Weight: 70, TimeoutMS: 800, ExpectedSuccessRate: 0, LatencyMinMS: 800, LatencyMaxMS: 900, ExpectedAlertRules: rule.RuleFailureRate + "," + rule.RuleConsecutiveFailure, FaultOffset: 0},
-		{Name: "slow", Path: "/slow", Description: "consistently slow service above latency threshold", Weight: 70, TimeoutMS: 2500, ExpectedSuccessRate: 100, LatencyMinMS: 400, LatencyMaxMS: 1800, ExpectedAlertRules: rule.RuleHighLatency, FaultOffset: 0},
-		{Name: "latency-jitter", Path: "/latency-jitter", Description: "large latency jitter with high average latency", Weight: 70, TimeoutMS: 2500, ExpectedSuccessRate: 100, LatencyMinMS: 200, LatencyMaxMS: 2000, ExpectedAlertRules: rule.RuleHighLatency, FaultOffset: 0},
-		{Name: "recovering", Path: "/recovering", Description: "service fails first, then recovers", Weight: 70, TimeoutMS: 1000, ExpectedSuccessRate: 60, LatencyMinMS: 0, LatencyMaxMS: 50, ExpectedAlertRules: rule.RuleFailureRate + "," + rule.RuleConsecutiveFailure, FaultOffset: 0, RecoveryOffset: 7 * time.Minute},
-		{Name: "offline-online", Path: "/offline-online", Description: "service is offline first, then comes online", Weight: 70, TimeoutMS: 1000, ExpectedSuccessRate: 50, LatencyMinMS: 0, LatencyMaxMS: 50, ExpectedAlertRules: rule.RuleFailureRate + "," + rule.RuleConsecutiveFailure, FaultOffset: 0, RecoveryOffset: 5 * time.Minute},
-		{Name: "dependency-failure", Path: "/dependency-failure", Description: "upstream service is alive but downstream dependency fails", Weight: 70, TimeoutMS: 1000, ExpectedSuccessRate: 0, LatencyMinMS: 0, LatencyMaxMS: 50, ExpectedAlertRules: rule.RuleFailureRate + "," + rule.RuleConsecutiveFailure, FaultOffset: 0},
-		{Name: "alert-storm", Path: "/alert-storm", Description: "many services fail at the same time", Weight: 100, TimeoutMS: 1000, ExpectedSuccessRate: 0, LatencyMinMS: 0, LatencyMaxMS: 50, ExpectedAlertRules: rule.RuleFailureRate + "," + rule.RuleConsecutiveFailure, FaultOffset: 0},
-		{Name: "db-pressure", Path: "/db-pressure", Description: "fast successful service with larger response body for result write pressure", Weight: 80, TimeoutMS: 10000, ExpectedSuccessRate: 100, LatencyMinMS: 20, LatencyMaxMS: 100, FaultOffset: -1, NegativeSample: true},
-		{Name: "borderline-slow", Path: "/borderline-slow", Description: "latency near threshold but average should stay below alert threshold", Weight: 80, TimeoutMS: 10000, ExpectedSuccessRate: 100, LatencyMinMS: 450, LatencyMaxMS: 850, FaultOffset: -1, NegativeSample: true},
-		{Name: "minor-flaky", Path: "/minor-flaky", Description: "minor transient failures below failure-rate threshold", Weight: 80, TimeoutMS: 10000, ExpectedSuccessRate: 95, LatencyMinMS: 0, LatencyMaxMS: 50, FaultOffset: -1, NegativeSample: true},
+		{Name: "ok", Path: "/ok", Description: "healthy baseline services", Weight: 80, TimeoutMS: 5000, IntervalSec: 5, ExpectedSuccessRate: 100, LatencyMinMS: 0, LatencyMaxMS: 50, FaultOffset: -1, NegativeSample: true},
+		{Name: "always-500", Path: "/always-500", Description: "persistent HTTP 500 service failure", Weight: 80, TimeoutMS: 1000, IntervalSec: 5, ExpectedSuccessRate: 0, LatencyMinMS: 0, LatencyMaxMS: 50, ExpectedAlertRules: rule.RuleFailureRate + "," + rule.RuleConsecutiveFailure, FaultOffset: 0},
+		{Name: "random-500", Path: "/random-500", Description: "random 30% HTTP 500 failure", Weight: 80, TimeoutMS: 1000, IntervalSec: 5, ExpectedSuccessRate: 70, LatencyMinMS: 0, LatencyMaxMS: 50, ExpectedAlertRules: rule.RuleFailureRate, FaultOffset: 0},
+		{Name: "timeout", Path: "/timeout", Description: "request timeout under target timeout", Weight: 70, TimeoutMS: 800, IntervalSec: 5, ExpectedSuccessRate: 0, LatencyMinMS: 800, LatencyMaxMS: 900, ExpectedAlertRules: rule.RuleFailureRate + "," + rule.RuleConsecutiveFailure, FaultOffset: 0},
+		{Name: "slow", Path: "/slow", Description: "consistently slow service above latency threshold", Weight: 70, TimeoutMS: 2500, IntervalSec: 10, ExpectedSuccessRate: 100, LatencyMinMS: 400, LatencyMaxMS: 1800, ExpectedAlertRules: rule.RuleHighLatency, FaultOffset: 0},
+		{Name: "latency-jitter", Path: "/latency-jitter", Description: "large latency jitter with high average latency", Weight: 70, TimeoutMS: 2500, IntervalSec: 10, ExpectedSuccessRate: 100, LatencyMinMS: 200, LatencyMaxMS: 2000, ExpectedAlertRules: rule.RuleHighLatency, FaultOffset: 0},
+		{Name: "recovering", Path: "/recovering", Description: "service fails first, then recovers", Weight: 70, TimeoutMS: 1000, IntervalSec: 10, ExpectedSuccessRate: 60, LatencyMinMS: 0, LatencyMaxMS: 50, ExpectedAlertRules: rule.RuleFailureRate + "," + rule.RuleConsecutiveFailure, FaultOffset: 0, RecoveryOffset: 7 * time.Minute},
+		{Name: "offline-online", Path: "/offline-online", Description: "service is offline first, then comes online", Weight: 70, TimeoutMS: 1000, IntervalSec: 10, ExpectedSuccessRate: 50, LatencyMinMS: 0, LatencyMaxMS: 50, ExpectedAlertRules: rule.RuleFailureRate + "," + rule.RuleConsecutiveFailure, FaultOffset: 0, RecoveryOffset: 5 * time.Minute},
+		{Name: "dependency-failure", Path: "/dependency-failure", Description: "upstream service is alive but downstream dependency fails", Weight: 70, TimeoutMS: 1000, IntervalSec: 10, ExpectedSuccessRate: 0, LatencyMinMS: 0, LatencyMaxMS: 50, ExpectedAlertRules: rule.RuleFailureRate + "," + rule.RuleConsecutiveFailure, FaultOffset: 0},
+		{Name: "alert-storm", Path: "/alert-storm", Description: "many services fail at the same time", Weight: 100, TimeoutMS: 1000, IntervalSec: 10, ExpectedSuccessRate: 0, LatencyMinMS: 0, LatencyMaxMS: 50, ExpectedAlertRules: rule.RuleFailureRate + "," + rule.RuleConsecutiveFailure, FaultOffset: 0},
+		{Name: "db-pressure", Path: "/db-pressure", Description: "fast successful service with larger response body for result write pressure", Weight: 80, TimeoutMS: 10000, IntervalSec: 30, ExpectedSuccessRate: 100, LatencyMinMS: 20, LatencyMaxMS: 100, FaultOffset: -1, NegativeSample: true},
+		{Name: "borderline-slow", Path: "/borderline-slow", Description: "latency near threshold but average should stay below alert threshold", Weight: 80, TimeoutMS: 10000, IntervalSec: 30, ExpectedSuccessRate: 100, LatencyMinMS: 450, LatencyMaxMS: 850, FaultOffset: -1, NegativeSample: true},
+		{Name: "minor-flaky", Path: "/minor-flaky", Description: "minor transient failures below failure-rate threshold", Weight: 80, TimeoutMS: 10000, IntervalSec: 30, ExpectedSuccessRate: 95, LatencyMinMS: 0, LatencyMaxMS: 50, FaultOffset: -1, NegativeSample: true},
 	}
 }
 
@@ -322,6 +323,13 @@ func timeoutForSpec(spec scenarioSeedSpec) int {
 		return spec.TimeoutMS
 	}
 	return timeoutForPath(spec.Path)
+}
+
+func intervalForSpec(spec scenarioSeedSpec, fallback int) int {
+	if spec.IntervalSec > 0 {
+		return spec.IntervalSec
+	}
+	return fallback
 }
 
 func beforeRecovery(r *http.Request, fallbackStart time.Time, after time.Duration) bool {

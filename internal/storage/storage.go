@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"strings"
 	"time"
 
 	_ "github.com/go-sql-driver/mysql"
@@ -71,6 +72,21 @@ func (s *Store) InitSchema(ctx context.Context) error {
 			message VARCHAR(1024) NOT NULL,
 			created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 			INDEX idx_target_rule_time(target_id, rule_name, created_at)
+		)`,
+		`CREATE TABLE IF NOT EXISTS alert_events (
+			id BIGINT PRIMARY KEY AUTO_INCREMENT,
+			event_key VARCHAR(255) NOT NULL,
+			rule_name VARCHAR(64) NOT NULL,
+			level VARCHAR(32) NOT NULL,
+			scope VARCHAR(128) NOT NULL,
+			affected_count INT NOT NULL DEFAULT 0,
+			sample_targets VARCHAR(1024) NOT NULL DEFAULT '',
+			message VARCHAR(1024) NOT NULL DEFAULT '',
+			first_seen_at DATETIME(3) NOT NULL,
+			last_seen_at DATETIME(3) NOT NULL,
+			created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+			UNIQUE KEY uniq_event_key(event_key),
+			INDEX idx_rule_scope_time(rule_name, scope, last_seen_at)
 		)`,
 	}
 	for _, stmt := range statements {
@@ -155,6 +171,25 @@ func (s *Store) InsertProbeResult(ctx context.Context, r model.ProbeResult) erro
 	return err
 }
 
+func (s *Store) InsertProbeResults(ctx context.Context, results []model.ProbeResult) error {
+	if len(results) == 0 {
+		return nil
+	}
+	placeholders := make([]string, 0, len(results))
+	args := make([]any, 0, len(results)*8)
+	for _, r := range results {
+		placeholders = append(placeholders, "(?, ?, ?, ?, ?, ?, ?, ?)")
+		args = append(args, r.TargetID, r.TargetName, r.URL, r.Success, r.StatusCode, r.LatencyMS, r.ErrorMsg, r.CheckedAt)
+	}
+	_, err := s.db.ExecContext(ctx,
+		`INSERT INTO probe_results
+		(target_id, target_name, url, success, status_code, latency_ms, error_msg, checked_at)
+		VALUES `+strings.Join(placeholders, ","),
+		args...,
+	)
+	return err
+}
+
 func (s *Store) ListWindowResults(ctx context.Context, since time.Time) ([]model.ProbeResult, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT target_id, target_name, url, success, status_code, latency_ms, error_msg, checked_at
@@ -187,6 +222,32 @@ func (s *Store) InsertAlert(ctx context.Context, a model.Alert) error {
 		`INSERT INTO alerts (target_id, target_name, rule_name, level, message, created_at)
 		VALUES (?, ?, ?, ?, ?, ?)`,
 		a.TargetID, a.TargetName, a.RuleName, a.Level, a.Message, a.CreatedAt,
+	)
+	return err
+}
+
+func (s *Store) UpsertAlertEvent(ctx context.Context, event model.AlertEvent) error {
+	if event.CreatedAt.IsZero() {
+		event.CreatedAt = time.Now()
+	}
+	if event.FirstSeenAt.IsZero() {
+		event.FirstSeenAt = event.CreatedAt
+	}
+	if event.LastSeenAt.IsZero() {
+		event.LastSeenAt = event.CreatedAt
+	}
+	_, err := s.db.ExecContext(ctx,
+		`INSERT INTO alert_events
+		(event_key, rule_name, level, scope, affected_count, sample_targets, message, first_seen_at, last_seen_at, created_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		ON DUPLICATE KEY UPDATE
+			level = VALUES(level),
+			affected_count = VALUES(affected_count),
+			sample_targets = VALUES(sample_targets),
+			message = VALUES(message),
+			last_seen_at = VALUES(last_seen_at)`,
+		event.EventKey, event.RuleName, event.Level, event.Scope, event.AffectedCount,
+		event.SampleTargets, event.Message, event.FirstSeenAt, event.LastSeenAt, event.CreatedAt,
 	)
 	return err
 }
