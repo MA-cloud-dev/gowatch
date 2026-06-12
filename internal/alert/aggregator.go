@@ -19,11 +19,16 @@ type EventStorage interface {
 	UpsertAlertEvent(ctx context.Context, event model.AlertEvent) error
 }
 
+type EventPublisher interface {
+	Publish(eventType string, payload any)
+}
+
 type Aggregator struct {
 	store      EventStorage
 	window     time.Duration
 	minTargets int
 	metrics    *metrics.Counters
+	events     EventPublisher
 
 	mu      sync.Mutex
 	buckets map[string]*aggregateBucket
@@ -55,6 +60,11 @@ func NewAggregator(store EventStorage, window time.Duration, minTargets int, cou
 	}
 }
 
+func (a *Aggregator) WithEventPublisher(events EventPublisher) *Aggregator {
+	a.events = events
+	return a
+}
+
 func (a *Aggregator) Send(ctx context.Context, alert model.Alert) error {
 	alert.Level = normalizeDetailLevel(alert)
 	if a.store != nil {
@@ -62,6 +72,7 @@ func (a *Aggregator) Send(ctx context.Context, alert model.Alert) error {
 			return err
 		}
 	}
+	a.publish("alert.detail", alert)
 	if a.metrics != nil {
 		a.metrics.IncAlertDetail()
 	}
@@ -80,6 +91,7 @@ func (a *Aggregator) Send(ctx context.Context, alert model.Alert) error {
 			return err
 		}
 	}
+	a.publish("alert.aggregate", event)
 	if newAggregate && a.metrics != nil {
 		a.metrics.IncAlertAggregateEvent()
 	}
@@ -91,8 +103,15 @@ func (a *Aggregator) Send(ctx context.Context, alert model.Alert) error {
 	return nil
 }
 
+func (a *Aggregator) publish(eventType string, payload any) {
+	if a.events == nil {
+		return
+	}
+	a.events.Publish(eventType, payload)
+}
+
 func (a *Aggregator) addToBucket(alert model.Alert) *aggregateBucket {
-	scope := inferScope(alert.TargetName)
+	scope := inferScope(alert)
 	windowAt := alert.CreatedAt.Truncate(a.window)
 	if windowAt.IsZero() {
 		windowAt = time.Now().Truncate(a.window)
@@ -146,7 +165,7 @@ func (b *aggregateBucket) toEvent(minTargets int) model.AlertEvent {
 }
 
 func normalizeDetailLevel(a model.Alert) string {
-	scope := inferScope(a.TargetName)
+	scope := inferScope(a)
 	switch scope {
 	case "minor-flaky", "borderline-slow":
 		return "info"
@@ -168,7 +187,12 @@ func normalizeAggregateLevel(a model.Alert, scope string) string {
 	return a.Level
 }
 
-func inferScope(targetName string) string {
+func inferScope(alert model.Alert) string {
+	targetJob := strings.TrimSpace(alert.TargetJob)
+	if targetJob != "" {
+		return targetJob
+	}
+	targetName := alert.TargetName
 	const prefix = "mock-"
 	if !strings.HasPrefix(targetName, prefix) {
 		return targetName

@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"flag"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -11,23 +12,39 @@ import (
 	"time"
 
 	"gowatch/internal/alert"
+	"gowatch/internal/auth"
 	"gowatch/internal/config"
+	"gowatch/internal/events"
 	"gowatch/internal/metrics"
 	"gowatch/internal/model"
 	"gowatch/internal/rule"
-	"gowatch/internal/scheduler"
 	"gowatch/internal/storage"
 	"gowatch/internal/target"
 	"gowatch/internal/worker"
+	webui "gowatch/web"
 )
 
 func main() {
 	configPath := flag.String("config", "config.json", "path to config json")
+	hashPassword := flag.String("hash-password", "", "print bcrypt hash for an admin password and exit")
 	flag.Parse()
+
+	if *hashPassword != "" {
+		hash, err := auth.HashPassword(*hashPassword)
+		if err != nil {
+			log.Fatalf("hash password: %v", err)
+		}
+		fmt.Println(hash)
+		return
+	}
 
 	cfg, err := config.Load(*configPath)
 	if err != nil {
 		log.Fatalf("load config: %v", err)
+	}
+	authManager, err := auth.NewManager(cfg.Auth)
+	if err != nil {
+		log.Fatalf("init auth: %v", err)
 	}
 
 	store, err := storage.Open(cfg.MySQLDSN, cfg.StorageMaxOpenConns, cfg.StorageMaxIdleConns, cfg.StorageConnMaxLifetime())
@@ -43,12 +60,18 @@ func main() {
 		log.Fatalf("init schema: %v", err)
 	}
 
-	tasks := make(chan model.ProbeTask, cfg.TaskQueueSize)
 	results := make(chan model.ProbeResult, cfg.ResultQueueSize)
+	targetEvents := make(chan worker.TargetEvent, 4096)
 	counters := &metrics.Counters{}
+	eventHub := events.NewHub()
 
-	go scheduler.New(store, cfg.SchedulerTick(), counters).Run(ctx, tasks)
-	worker.NewPool(cfg.WorkerCount, counters).Run(ctx, tasks, results)
+	fallbackReconcile := cfg.SchedulerTick()
+	if fallbackReconcile < time.Minute {
+		fallbackReconcile = time.Minute
+	}
+	supervisor := worker.NewSupervisor(store, fallbackReconcile, counters)
+	supervisor.WithProbe(worker.NewProbeFunc(cfg.ProbeAllowPrivateTargets))
+	go supervisor.RunWithEvents(ctx, results, targetEvents)
 	for i := 0; i < cfg.ResultWriterCount; i++ {
 		go writeResults(ctx, store, results, i, cfg.ResultBatchSize, cfg.ResultFlushInterval(), counters)
 	}
@@ -65,12 +88,54 @@ func main() {
 		ConfirmWindows:         cfg.RuleConfirmWindows,
 		RequiredBadWindows:     cfg.RuleRequiredBadWindows,
 	}
-	alerts := alert.NewAggregator(store, cfg.AlertAggregateWindow(), cfg.AlertAggregateMinTargets, counters)
+	alerts := alert.NewAggregator(store, cfg.AlertAggregateWindow(), cfg.AlertAggregateMinTargets, counters).WithEventPublisher(eventHub)
 	go rule.NewEngine(store, alerts, ruleCfg, counters).Run(ctx)
+
+	adminAPI := target.NewAPIWithEvents(store, worker.NewTargetEventPublisher(targetEvents, counters)).
+		WithEventStream(eventHub).
+		WithRuntimeSnapshots(
+			func() any {
+				snapshot := supervisor.Snapshot()
+				return snapshot.Targets
+			},
+			func() any {
+				snapshot := supervisor.Snapshot()
+				return map[string]any{
+					"active_targets": snapshot.ActiveTargets,
+					"jobs":           snapshot.Jobs,
+				}
+			},
+		).
+		WithMetricsSnapshot(func() any {
+			snapshot := counters.Snapshot()
+			avgBatchSize := float64(0)
+			if snapshot.ResultBatchFlushes > 0 {
+				avgBatchSize = float64(snapshot.ResultBatchRows) / float64(snapshot.ResultBatchFlushes)
+			}
+			avgInsertMS := float64(0)
+			if snapshot.ResultBatchFlushes > 0 {
+				avgInsertMS = float64(snapshot.ResultBatchInsertMillis) / float64(snapshot.ResultBatchFlushes)
+			}
+			return map[string]any{
+				"counters":                    snapshot,
+				"result_queue_len":            len(results),
+				"result_queue_capacity":       cap(results),
+				"target_event_queue_len":      len(targetEvents),
+				"target_event_queue_capacity": cap(targetEvents),
+				"result_batch_avg_size":       avgBatchSize,
+				"result_batch_avg_insert_ms":  avgInsertMS,
+			}
+		}).
+		Handler()
+	handler := http.NewServeMux()
+	handler.Handle("/api/auth/", authManager.AuthHandler())
+	handler.Handle("/api/", adminAPI)
+	handler.Handle("/healthz", adminAPI)
+	handler.Handle("/", webui.Handler())
 
 	server := &http.Server{
 		Addr:              cfg.AdminAddr,
-		Handler:           target.NewAPI(store).Handler(),
+		Handler:           authManager.Handler(handler),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 
@@ -111,6 +176,7 @@ func writeResults(ctx context.Context, store interface {
 		}
 		rows := append([]model.ProbeResult(nil), batch...)
 		batch = batch[:0]
+		start := time.Now()
 		if err := store.InsertProbeResults(ctx, rows); err != nil {
 			if counters != nil {
 				counters.IncResultBatchInsertFailure()
@@ -120,6 +186,7 @@ func writeResults(ctx context.Context, store interface {
 		}
 		if counters != nil {
 			counters.AddResultBatch(len(rows))
+			counters.AddResultBatchInsertDuration(time.Since(start))
 		}
 	}
 

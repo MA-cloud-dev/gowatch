@@ -10,12 +10,12 @@ import (
 type Config struct {
 	MySQLDSN                    string `json:"mysql_dsn"`
 	AdminAddr                   string `json:"admin_addr"`
-	WorkerCount                 int    `json:"worker_count"`
+	Auth                        Auth   `json:"auth"`
 	ResultWriterCount           int    `json:"result_writer_count"`
 	ResultBatchSize             int    `json:"result_batch_size"`
 	ResultFlushIntervalMS       int    `json:"result_flush_interval_ms"`
-	TaskQueueSize               int    `json:"task_queue_size"`
 	ResultQueueSize             int    `json:"result_queue_size"`
+	ProbeAllowPrivateTargets    bool   `json:"probe_allow_private_targets"`
 	SchedulerTickSeconds        int    `json:"scheduler_tick_seconds"`
 	RuleIntervalSeconds         int    `json:"rule_interval_seconds"`
 	RuleWindowSeconds           int    `json:"rule_window_seconds"`
@@ -34,14 +34,25 @@ type Config struct {
 	StorageConnMaxMinutes       int    `json:"storage_conn_max_minutes"`
 }
 
+type Auth struct {
+	Enabled           bool   `json:"enabled"`
+	AdminUsername     string `json:"admin_username"`
+	AdminPasswordHash string `json:"admin_password_hash"`
+	SessionSecret     string `json:"session_secret"`
+	SessionTTLMinutes int    `json:"session_ttl_minutes"`
+	CookieSecure      bool   `json:"cookie_secure"`
+}
+
 func Defaults() Config {
 	return Config{
-		AdminAddr:                   ":8080",
-		WorkerCount:                 100,
+		AdminAddr: "127.0.0.1:8080",
+		Auth: Auth{
+			Enabled:           true,
+			SessionTTLMinutes: 480,
+		},
 		ResultWriterCount:           4,
 		ResultBatchSize:             500,
 		ResultFlushIntervalMS:       1000,
-		TaskQueueSize:               10000,
 		ResultQueueSize:             10000,
 		SchedulerTickSeconds:        1,
 		RuleIntervalSeconds:         10,
@@ -78,6 +89,20 @@ func Load(path string) (Config, error) {
 	if cfg.MySQLDSN == "" {
 		return cfg, errors.New("mysql_dsn is required")
 	}
+	if cfg.Auth.Enabled {
+		if cfg.Auth.AdminUsername == "" {
+			return cfg, errors.New("auth.admin_username is required when auth is enabled")
+		}
+		if cfg.Auth.AdminPasswordHash == "" {
+			return cfg, errors.New("auth.admin_password_hash is required when auth is enabled")
+		}
+		if cfg.Auth.SessionSecret == "" {
+			return cfg, errors.New("auth.session_secret is required when auth is enabled")
+		}
+		if cfg.Auth.SessionTTLMinutes <= 0 {
+			cfg.Auth.SessionTTLMinutes = Defaults().Auth.SessionTTLMinutes
+		}
+	}
 	return cfg, nil
 }
 
@@ -111,4 +136,8 @@ func (c Config) AlertAggregateWindow() time.Duration {
 
 func (c Config) MetricsLogInterval() time.Duration {
 	return time.Duration(c.MetricsLogSeconds) * time.Second
+}
+
+func (a Auth) SessionTTL() time.Duration {
+	return time.Duration(a.SessionTTLMinutes) * time.Minute
 }

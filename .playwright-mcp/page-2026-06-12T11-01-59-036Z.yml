@@ -1,0 +1,187 @@
+- generic [ref=e4]:
+  - complementary [ref=e5]:
+    - generic [ref=e6]:
+      - generic [ref=e7]:
+        - generic [ref=e8]: GW
+        - generic [ref=e9]:
+          - strong [ref=e11]: GoWatch
+          - generic [ref=e12]: Monitoring Console
+      - menu [ref=e13]:
+        - menuitem "dashboard 总览" [ref=e14] [cursor=pointer]:
+          - img "dashboard" [ref=e15]:
+            - img [ref=e16]
+          - generic [ref=e18]: 总览
+        - menuitem "thunderbolt 服务实例" [ref=e19] [cursor=pointer]:
+          - img "thunderbolt" [ref=e20]:
+            - img [ref=e21]
+          - generic [ref=e23]: 服务实例
+        - menuitem "alert 告警中心" [active] [ref=e24] [cursor=pointer]:
+          - img "alert" [ref=e25]:
+            - img [ref=e26]
+          - generic [ref=e28]: 告警中心
+  - generic [ref=e29]:
+    - banner [ref=e30]:
+      - heading "告警中心" [level=4] [ref=e2143]
+      - button "reload 刷新" [ref=e32] [cursor=pointer]:
+        - img "reload" [ref=e34]:
+          - img [ref=e35]
+        - generic [ref=e37]: 刷新
+    - main [ref=e38]:
+      - generic [ref=e2144]:
+        - generic [ref=e2146]:
+          - generic [ref=e2147]: 告警中心
+          - generic [ref=e2149]:
+            - generic [ref=e2151] [cursor=pointer]:
+              - generic [ref=e2152]:
+                - generic: 级别
+                - combobox [ref=e2153]
+              - img "down" [ref=e2155]:
+                - img [ref=e2156]
+            - generic [ref=e2159] [cursor=pointer]:
+              - generic [ref=e2160]:
+                - generic: 规则
+                - combobox [ref=e2161]
+              - img "down" [ref=e2163]:
+                - img [ref=e2164]
+            - textbox "服务/scope" [ref=e2167]
+        - generic [ref=e2169]:
+          - tablist [ref=e2170]:
+            - generic [ref=e2172]:
+              - tab "聚合事件" [selected] [ref=e2174] [cursor=pointer]
+              - tab "明细告警" [ref=e2176] [cursor=pointer]
+          - tabpanel "聚合事件" [ref=e2179]:
+            - generic [ref=e2182]:
+              - table [ref=e2186]:
+                - rowgroup [ref=e2187]:
+                  - row "级别 Scope 规则 影响实例 样例 消息 最后出现" [ref=e2188]:
+                    - columnheader "级别" [ref=e2189]
+                    - columnheader "Scope" [ref=e2190]
+                    - columnheader "规则" [ref=e2191]
+                    - columnheader "影响实例" [ref=e2192]
+                    - columnheader "样例" [ref=e2193]
+                    - columnheader "消息" [ref=e2194]
+                    - columnheader "最后出现" [ref=e2195]
+                - rowgroup [ref=e2196]:
+                  - row "incident user failure_rate 57 10050:user-instance-02-550, 9666:user-instance-02-166, 11810:user-instance-02-310, 11786:user-instance-02-286, 11906:user-instance-02-406 aggregated incident failure_rate affected 57 targets in scope user 2026/6/12 19:01:53" [ref=e2197]:
+                    - cell "incident" [ref=e2198]:
+                      - generic [ref=e2199]: incident
+                    - cell "user" [ref=e2200]
+                    - cell "failure_rate" [ref=e2201]
+                    - cell "57" [ref=e2202]
+                    - cell "10050:user-instance-02-550, 9666:user-instance-02-166, 11810:user-instance-02-310, 11786:user-instance-02-286, 11906:user-instance-02-406" [ref=e2203]
+                    - cell "aggregated incident failure_rate affected 57 targets in scope user" [ref=e2204]
+                    - cell "2026/6/12 19:01:53" [ref=e2205]
+                  - row "incident mysql failure_rate 157 10724:mysql-instance-03-224, 9772:mysql-instance-03-272, 10203:mysql-instance-02-703, 10700:mysql-instance-03-200, 9675:mysql-instance-02-175 aggregated incident failure_rate affected 157 targets in scope mysql 2026/6/12 19:01:53" [ref=e2206]:
+                    - cell "incident" [ref=e2207]:
+                      - generic [ref=e2208]: incident
+                    - cell "mysql" [ref=e2209]
+                    - cell "failure_rate" [ref=e2210]
+                    - cell "157" [ref=e2211]
+                    - cell "10724:mysql-instance-03-224, 9772:mysql-instance-03-272, 10203:mysql-instance-02-703, 10700:mysql-instance-03-200, 9675:mysql-instance-02-175" [ref=e2212]
+                    - cell "aggregated incident failure_rate affected 157 targets in scope mysql" [ref=e2213]
+                    - cell "2026/6/12 19:01:53" [ref=e2214]
+                  - row "incident inventory failure_rate 203 10383:inventory-instance-04-883, 9734:inventory-instance-03-234, 12071:inventory-instance-04-571, 10430:inventory-instance-03-930, 10591:inventory-instance-04-091 aggregated incident failure_rate affected 203 targets in scope inventory 2026/6/12 19:01:53" [ref=e2215]:
+                    - cell "incident" [ref=e2216]:
+                      - generic [ref=e2217]: incident
+                    - cell "inventory" [ref=e2218]
+                    - cell "failure_rate" [ref=e2219]
+                    - cell "203" [ref=e2220]
+                    - cell "10383:inventory-instance-04-883, 9734:inventory-instance-03-234, 12071:inventory-instance-04-571, 10430:inventory-instance-03-930, 10591:inventory-instance-04-091" [ref=e2221]
+                    - cell "aggregated incident failure_rate affected 203 targets in scope inventory" [ref=e2222]
+                    - cell "2026/6/12 19:01:53" [ref=e2223]
+                  - row "warning payment high_latency 189 12081:payment-instance-05-581, 11129:payment-instance-05-629, 11670:payment-instance-02-170, 9913:payment-instance-05-413, 9865:payment-instance-05-365 aggregated warning high_latency affected 189 targets in scope payment 2026/6/12 19:01:53" [ref=e2224]:
+                    - cell "warning" [ref=e2225]:
+                      - generic [ref=e2226]: warning
+                    - cell "payment" [ref=e2227]
+                    - cell "high_latency" [ref=e2228]
+                    - cell "189" [ref=e2229]
+                    - cell "12081:payment-instance-05-581, 11129:payment-instance-05-629, 11670:payment-instance-02-170, 9913:payment-instance-05-413, 9865:payment-instance-05-365" [ref=e2230]
+                    - cell "aggregated warning high_latency affected 189 targets in scope payment" [ref=e2231]
+                    - cell "2026/6/12 19:01:53" [ref=e2232]
+                  - row "incident order failure_rate 222 9656:order-instance-02-156, 11923:order-instance-05-423, 9848:order-instance-02-348, 10968:order-instance-02-468, 11536:order-instance-02-036 aggregated incident failure_rate affected 222 targets in scope order 2026/6/12 19:01:53" [ref=e2233]:
+                    - cell "incident" [ref=e2234]:
+                      - generic [ref=e2235]: incident
+                    - cell "order" [ref=e2236]
+                    - cell "failure_rate" [ref=e2237]
+                    - cell "222" [ref=e2238]
+                    - cell "9656:order-instance-02-156, 11923:order-instance-05-423, 9848:order-instance-02-348, 10968:order-instance-02-468, 11536:order-instance-02-036" [ref=e2239]
+                    - cell "aggregated incident failure_rate affected 222 targets in scope order" [ref=e2240]
+                    - cell "2026/6/12 19:01:53" [ref=e2241]
+                  - row "warning mysql high_latency 66 12227:mysql-instance-02-727, 11491:mysql-instance-02-991, 11251:mysql-instance-02-751, 11987:mysql-instance-02-487, 12491:mysql-instance-02-991 aggregated warning high_latency affected 66 targets in scope mysql 2026/6/12 19:01:53" [ref=e2242]:
+                    - cell "warning" [ref=e2243]:
+                      - generic [ref=e2244]: warning
+                    - cell "mysql" [ref=e2245]
+                    - cell "high_latency" [ref=e2246]
+                    - cell "66" [ref=e2247]
+                    - cell "12227:mysql-instance-02-727, 11491:mysql-instance-02-991, 11251:mysql-instance-02-751, 11987:mysql-instance-02-487, 12491:mysql-instance-02-991" [ref=e2248]
+                    - cell "aggregated warning high_latency affected 66 targets in scope mysql" [ref=e2249]
+                    - cell "2026/6/12 19:01:53" [ref=e2250]
+                  - row "critical user consecutive_failures 8 9858:user-instance-02-358, 12338:user-instance-02-838, 10218:user-instance-02-718, 9570:user-instance-02-070, 11714:user-instance-02-214 aggregated critical consecutive_failures affected 8 targets in scope user 2026/6/12 19:01:53" [ref=e2251]:
+                    - cell "critical" [ref=e2252]:
+                      - generic [ref=e2253]: critical
+                    - cell "user" [ref=e2254]
+                    - cell "consecutive_failures" [ref=e2255]
+                    - cell "8" [ref=e2256]
+                    - cell "9858:user-instance-02-358, 12338:user-instance-02-838, 10218:user-instance-02-718, 9570:user-instance-02-070, 11714:user-instance-02-214" [ref=e2257]
+                    - cell "aggregated critical consecutive_failures affected 8 targets in scope user" [ref=e2258]
+                    - cell "2026/6/12 19:01:53" [ref=e2259]
+                  - row "warning user high_latency 77 11571:user-instance-03-071, 11979:user-instance-03-479, 10931:user-instance-03-431, 11483:user-instance-03-983, 12027:user-instance-03-527 aggregated warning high_latency affected 77 targets in scope user 2026/6/12 19:01:53" [ref=e2260]:
+                    - cell "warning" [ref=e2261]:
+                      - generic [ref=e2262]: warning
+                    - cell "user" [ref=e2263]
+                    - cell "high_latency" [ref=e2264]
+                    - cell "77" [ref=e2265]
+                    - cell "11571:user-instance-03-071, 11979:user-instance-03-479, 10931:user-instance-03-431, 11483:user-instance-03-983, 12027:user-instance-03-527" [ref=e2266]
+                    - cell "aggregated warning high_latency affected 77 targets in scope user" [ref=e2267]
+                    - cell "2026/6/12 19:01:53" [ref=e2268]
+                  - row "critical mysql consecutive_failures 138 11532:mysql-instance-03-032, 10820:mysql-instance-03-320, 11036:mysql-instance-03-536, 9795:mysql-instance-02-295, 10580:mysql-instance-03-080 aggregated critical consecutive_failures affected 138 targets in scope mysql 2026/6/12 19:01:53" [ref=e2269]:
+                    - cell "critical" [ref=e2270]:
+                      - generic [ref=e2271]: critical
+                    - cell "mysql" [ref=e2272]
+                    - cell "consecutive_failures" [ref=e2273]
+                    - cell "138" [ref=e2274]
+                    - cell "11532:mysql-instance-03-032, 10820:mysql-instance-03-320, 11036:mysql-instance-03-536, 9795:mysql-instance-02-295, 10580:mysql-instance-03-080" [ref=e2275]
+                    - cell "aggregated critical consecutive_failures affected 138 targets in scope mysql" [ref=e2276]
+                    - cell "2026/6/12 19:01:53" [ref=e2277]
+                  - row "critical order consecutive_failures 148 9563:order-instance-05-063, 9656:order-instance-02-156, 9731:order-instance-05-231, 12067:order-instance-05-567, 10755:order-instance-05-255 aggregated critical consecutive_failures affected 148 targets in scope order 2026/6/12 19:01:51" [ref=e2278]:
+                    - cell "critical" [ref=e2279]:
+                      - generic [ref=e2280]: critical
+                    - cell "order" [ref=e2281]
+                    - cell "consecutive_failures" [ref=e2282]
+                    - cell "148" [ref=e2283]
+                    - cell "9563:order-instance-05-063, 9656:order-instance-02-156, 9731:order-instance-05-231, 12067:order-instance-05-567, 10755:order-instance-05-255" [ref=e2284]
+                    - cell "aggregated critical consecutive_failures affected 148 targets in scope order" [ref=e2285]
+                    - cell "2026/6/12 19:01:51" [ref=e2286]
+              - list [ref=e2287]:
+                - listitem "上一页" [ref=e2288]:
+                  - button "left" [disabled] [ref=e2289]:
+                    - img "left" [ref=e2290]:
+                      - img [ref=e2291]
+                - listitem "1" [ref=e2293] [cursor=pointer]:
+                  - generic [ref=e2294]: "1"
+                - listitem "2" [ref=e2295] [cursor=pointer]:
+                  - generic [ref=e2296]: "2"
+                - listitem "3" [ref=e2297] [cursor=pointer]:
+                  - generic [ref=e2298]: "3"
+                - listitem "4" [ref=e2299] [cursor=pointer]:
+                  - generic [ref=e2300]: "4"
+                - listitem "5" [ref=e2301] [cursor=pointer]:
+                  - generic [ref=e2302]: "5"
+                - listitem "向后 5 页" [ref=e2303] [cursor=pointer]:
+                  - generic [ref=e2305]:
+                    - img "double-right" [ref=e2306]:
+                      - img [ref=e2307]
+                    - generic [ref=e2309]: •••
+                - listitem "20" [ref=e2310] [cursor=pointer]:
+                  - generic [ref=e2311]: "20"
+                - listitem "下一页" [ref=e2312] [cursor=pointer]:
+                  - button "right" [ref=e2313]:
+                    - img "right" [ref=e2314]:
+                      - img [ref=e2315]
+                - listitem [ref=e2317]:
+                  - generic [ref=e2318]:
+                    - generic "10 条/页" [ref=e2319]:
+                      - text: 10 条/页
+                      - combobox "页码" [ref=e2320]
+                    - img "down" [ref=e2322]:
+                      - img [ref=e2323]

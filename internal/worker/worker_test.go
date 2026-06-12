@@ -16,13 +16,13 @@ func TestProbeSuccess(t *testing.T) {
 	}))
 	defer server.Close()
 
-	got := Probe(context.Background(), model.Target{
+	got := probeWithClient(context.Background(), model.Target{
 		ID:        1,
 		Name:      "ok",
 		URL:       server.URL,
 		Method:    http.MethodGet,
 		TimeoutMS: 1000,
-	})
+	}, server.Client())
 
 	if !got.Success {
 		t.Fatalf("success=false, error=%q", got.ErrorMsg)
@@ -38,13 +38,13 @@ func TestProbeHTTPFailure(t *testing.T) {
 	}))
 	defer server.Close()
 
-	got := Probe(context.Background(), model.Target{
+	got := probeWithClient(context.Background(), model.Target{
 		ID:        1,
 		Name:      "bad",
 		URL:       server.URL,
 		Method:    http.MethodGet,
 		TimeoutMS: 1000,
-	})
+	}, server.Client())
 
 	if got.Success {
 		t.Fatal("success=true, want false")
@@ -64,19 +64,36 @@ func TestProbeTimeout(t *testing.T) {
 	}))
 	defer server.Close()
 
-	got := Probe(context.Background(), model.Target{
+	got := probeWithClient(context.Background(), model.Target{
 		ID:        1,
 		Name:      "timeout",
 		URL:       server.URL,
 		Method:    http.MethodGet,
 		TimeoutMS: 20,
-	})
+	}, server.Client())
 
 	if got.Success {
 		t.Fatal("success=true, want timeout failure")
 	}
 	if got.StatusCode != 0 {
 		t.Fatalf("status=%d, want 0", got.StatusCode)
+	}
+	if got.ErrorMsg == "" {
+		t.Fatal("error message is empty")
+	}
+}
+
+func TestProbeRejectsLoopbackTarget(t *testing.T) {
+	got := Probe(context.Background(), model.Target{
+		ID:        1,
+		Name:      "loopback",
+		URL:       "http://127.0.0.1:1",
+		Method:    http.MethodGet,
+		TimeoutMS: 1000,
+	})
+
+	if got.Success {
+		t.Fatal("success=true, want SSRF rejection")
 	}
 	if got.ErrorMsg == "" {
 		t.Fatal("error message is empty")

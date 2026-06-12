@@ -25,6 +25,19 @@ func (f *fakeEventStore) UpsertAlertEvent(ctx context.Context, event model.Alert
 	return nil
 }
 
+type fakePublisher struct {
+	events []publishedEvent
+}
+
+type publishedEvent struct {
+	eventType string
+	payload   any
+}
+
+func (f *fakePublisher) Publish(eventType string, payload any) {
+	f.events = append(f.events, publishedEvent{eventType: eventType, payload: payload})
+}
+
 func TestAggregatorDoesNotAggregateBelowThreshold(t *testing.T) {
 	store := &fakeEventStore{}
 	agg := NewAggregator(store, time.Minute, 3, nil)
@@ -64,6 +77,27 @@ func TestAggregatorCreatesEventAtThreshold(t *testing.T) {
 	}
 }
 
+func TestAggregatorUsesTargetJobAsScope(t *testing.T) {
+	store := &fakeEventStore{}
+	agg := NewAggregator(store, time.Minute, 2, nil)
+	now := time.Unix(1000, 0)
+
+	for i := 1; i <= 2; i++ {
+		alert := alertFor(i, "mock-random-500-"+itoa(i), rule.RuleFailureRate, "warning", now)
+		alert.TargetJob = "payment"
+		if err := agg.Send(context.Background(), alert); err != nil {
+			t.Fatalf("send: %v", err)
+		}
+	}
+
+	if len(store.events) != 1 {
+		t.Fatalf("events=%d, want 1", len(store.events))
+	}
+	if got := store.events[0].Scope; got != "payment" {
+		t.Fatalf("scope=%q, want payment", got)
+	}
+}
+
 func TestAggregatorAlertStormIsIncident(t *testing.T) {
 	store := &fakeEventStore{}
 	agg := NewAggregator(store, time.Minute, 3, nil)
@@ -91,6 +125,26 @@ func TestAggregatorDowngradesNegativeSampleDetail(t *testing.T) {
 
 	if got := store.alerts[0].Level; got != "info" {
 		t.Fatalf("detail level=%q, want info", got)
+	}
+}
+
+func TestAggregatorPublishesDetailAndAggregateEvents(t *testing.T) {
+	store := &fakeEventStore{}
+	publisher := &fakePublisher{}
+	agg := NewAggregator(store, time.Minute, 2, nil).WithEventPublisher(publisher)
+	now := time.Unix(1000, 0)
+
+	for i := 1; i <= 2; i++ {
+		if err := agg.Send(context.Background(), alertFor(i, "mock-random-500-"+itoa(i), rule.RuleFailureRate, "warning", now)); err != nil {
+			t.Fatalf("send: %v", err)
+		}
+	}
+
+	if len(publisher.events) != 3 {
+		t.Fatalf("published events=%d, want 3", len(publisher.events))
+	}
+	if publisher.events[0].eventType != "alert.detail" || publisher.events[1].eventType != "alert.detail" || publisher.events[2].eventType != "alert.aggregate" {
+		t.Fatalf("events=%#v", publisher.events)
 	}
 }
 

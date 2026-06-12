@@ -19,6 +19,7 @@ func FromHTTP(target model.Target, statusCode int, latency time.Duration, err er
 
 	return model.ProbeResult{
 		TargetID:   target.ID,
+		TargetJob:  normalizeJob(target.Job),
 		TargetName: target.Name,
 		URL:        target.URL,
 		Success:    success,
@@ -27,6 +28,14 @@ func FromHTTP(target model.Target, statusCode int, latency time.Duration, err er
 		ErrorMsg:   truncate(errorMsg, 1024),
 		CheckedAt:  checkedAt,
 	}
+}
+
+func normalizeJob(job string) string {
+	job = strings.TrimSpace(job)
+	if job == "" {
+		return "default"
+	}
+	return job
 }
 
 func truncate(s string, max int) string {

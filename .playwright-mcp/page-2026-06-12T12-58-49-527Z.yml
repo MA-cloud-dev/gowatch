@@ -1,0 +1,1278 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e4]:
+    - complementary [ref=e5]:
+      - generic [ref=e6]:
+        - generic [ref=e7]:
+          - generic [ref=e8]: GW
+          - generic [ref=e9]:
+            - strong [ref=e11]: GoWatch
+            - generic [ref=e12]: Monitoring Console
+        - menu [ref=e13]:
+          - menuitem "dashboard 总览" [ref=e14] [cursor=pointer]:
+            - img "dashboard" [ref=e15]:
+              - img [ref=e16]
+            - generic [ref=e18]: 总览
+          - menuitem "thunderbolt 服务实例" [ref=e19] [cursor=pointer]:
+            - img "thunderbolt" [ref=e20]:
+              - img [ref=e21]
+            - generic [ref=e23]: 服务实例
+          - menuitem "alert 告警中心" [ref=e24] [cursor=pointer]:
+            - img "alert" [ref=e25]:
+              - img [ref=e26]
+            - generic [ref=e28]: 告警中心
+    - generic [ref=e29]:
+      - banner [ref=e30]:
+        - heading "服务与实例" [level=4] [ref=e450]
+        - button "reload 刷新" [ref=e32] [cursor=pointer]:
+          - img "reload" [ref=e34]:
+            - img [ref=e35]
+          - generic [ref=e37]: 刷新
+      - main [ref=e38]:
+        - generic [ref=e453]:
+          - generic [ref=e455]:
+            - generic [ref=e457]:
+              - generic [ref=e458]: 服务
+              - button "plus 添加" [ref=e460] [cursor=pointer]:
+                - img "plus" [ref=e462]:
+                  - img [ref=e463]
+                - generic [ref=e466]: 添加
+            - generic [ref=e2169]:
+              - button "default 0/0/9500 实例 disabled" [ref=e2170] [cursor=pointer]:
+                - generic [ref=e2171]:
+                  - strong [ref=e2172]: default
+                  - generic [ref=e2173]: 0/0/9500 实例
+                - generic [ref=e2174]: disabled
+              - button "inventory 618/618/618 实例 warning" [ref=e2175] [cursor=pointer]:
+                - generic [ref=e2176]:
+                  - strong [ref=e2177]: inventory
+                  - generic [ref=e2178]: 618/618/618 实例
+                - generic [ref=e2179]: warning
+              - button "mysql 630/630/630 实例 warning" [ref=e2180] [cursor=pointer]:
+                - generic [ref=e2181]:
+                  - strong [ref=e2182]: mysql
+                  - generic [ref=e2183]: 630/630/630 实例
+                - generic [ref=e2184]: warning
+              - button "order 630/630/630 实例 warning" [ref=e2185] [cursor=pointer]:
+                - generic [ref=e2186]:
+                  - strong [ref=e2187]: order
+                  - generic [ref=e2188]: 630/630/630 实例
+                - generic [ref=e2189]: warning
+              - button "payment 630/630/630 实例 warning" [ref=e2190] [cursor=pointer]:
+                - generic [ref=e2191]:
+                  - strong [ref=e2192]: payment
+                  - generic [ref=e2193]: 630/630/630 实例
+                - generic [ref=e2194]: warning
+              - button "user 492/492/492 实例 warning" [ref=e2195] [cursor=pointer]:
+                - generic [ref=e2196]:
+                  - strong [ref=e2197]: user
+                  - generic [ref=e2198]: 492/492/492 实例
+                - generic [ref=e2199]: warning
+          - generic [ref=e500]:
+            - generic [ref=e504]:
+              - generic [ref=e506] [cursor=pointer]:
+                - generic "inventory" [ref=e507]:
+                  - text: inventory
+                  - combobox [ref=e508]
+                - img "down" [ref=e510]:
+                  - img [ref=e511]
+              - button "启动服务" [ref=e514] [cursor=pointer]:
+                - generic [ref=e515]: 启动服务
+              - button "关闭服务" [ref=e517] [cursor=pointer]:
+                - generic [ref=e518]: 关闭服务
+              - button "delete 删除服务" [ref=e520] [cursor=pointer]:
+                - img "delete" [ref=e522]:
+                  - img [ref=e523]
+                - generic [ref=e525]: 删除服务
+            - generic [ref=e527]:
+              - generic [ref=e529]:
+                - generic [ref=e531]:
+                  - generic [ref=e532]: 实例列表 - inventory
+                  - generic [ref=e534]: 当前服务 618 个实例
+                - generic [ref=e2202]:
+                  - generic [ref=e2204]:
+                    - table [ref=e2206]:
+                      - rowgroup [ref=e2220]:
+                        - row "状态 实例 最近状态码 最近延迟 探测 成功/失败 间隔/超时 最近探测 启用 操作" [ref=e2221]:
+                          - columnheader [ref=e2222]
+                          - columnheader "状态" [ref=e2223]
+                          - columnheader "实例" [ref=e2224]
+                          - columnheader "最近状态码" [ref=e2225]
+                          - columnheader "最近延迟" [ref=e2226]
+                          - columnheader "探测" [ref=e2227]
+                          - columnheader "成功/失败" [ref=e2228]
+                          - columnheader "间隔/超时" [ref=e2229]
+                          - columnheader "最近探测" [ref=e2230]
+                          - columnheader "启用" [ref=e2231]
+                          - columnheader "操作" [ref=e2232]
+                          - columnheader [ref=e2233]
+                    - table [ref=e2235]:
+                      - rowgroup [ref=e2248]:
+                        - row "展开行 failing inventory-instance-02-137 - 1630ms 708 706/2 10s / 1500ms 2026/6/12 20:58:39 edit delete" [ref=e2249]:
+                          - cell "展开行" [ref=e2250]:
+                            - button "展开行" [ref=e2251] [cursor=pointer]
+                          - cell "failing" [ref=e2252]:
+                            - generic [ref=e2253]: failing
+                          - cell "inventory-instance-02-137" [ref=e2254]
+                          - cell "-" [ref=e2255]
+                          - cell "1630ms" [ref=e2256]
+                          - cell "708" [ref=e2257]
+                          - cell "706/2" [ref=e2258]
+                          - cell "10s / 1500ms" [ref=e2259]
+                          - cell "2026/6/12 20:58:39" [ref=e2260]
+                          - cell [ref=e2261]:
+                            - switch [checked] [ref=e2262] [cursor=pointer]
+                          - cell "edit delete" [ref=e2265]:
+                            - generic [ref=e2266]:
+                              - button "edit" [ref=e2268] [cursor=pointer]:
+                                - img "edit" [ref=e2270]:
+                                  - img [ref=e2271]
+                              - button "delete" [ref=e2274] [cursor=pointer]:
+                                - img "delete" [ref=e2276]:
+                                  - img [ref=e2277]
+                        - row "展开行 failing inventory-instance-02-281 - 19ms 709 706/3 10s / 1500ms 2026/6/12 20:58:39 edit delete" [ref=e2279]:
+                          - cell "展开行" [ref=e2280]:
+                            - button "展开行" [ref=e2281] [cursor=pointer]
+                          - cell "failing" [ref=e2282]:
+                            - generic [ref=e2283]: failing
+                          - cell "inventory-instance-02-281" [ref=e2284]
+                          - cell "-" [ref=e2285]
+                          - cell "19ms" [ref=e2286]
+                          - cell "709" [ref=e2287]
+                          - cell "706/3" [ref=e2288]
+                          - cell "10s / 1500ms" [ref=e2289]
+                          - cell "2026/6/12 20:58:39" [ref=e2290]
+                          - cell [ref=e2291]:
+                            - switch [checked] [ref=e2292] [cursor=pointer]
+                          - cell "edit delete" [ref=e2295]:
+                            - generic [ref=e2296]:
+                              - button "edit" [ref=e2298] [cursor=pointer]:
+                                - img "edit" [ref=e2300]:
+                                  - img [ref=e2301]
+                              - button "delete" [ref=e2304] [cursor=pointer]:
+                                - img "delete" [ref=e2306]:
+                                  - img [ref=e2307]
+                        - row "展开行 failing inventory-instance-03-018 503 97ms 708 0/708 10s / 1500ms 2026/6/12 20:58:38 edit delete" [ref=e2309]:
+                          - cell "展开行" [ref=e2310]:
+                            - button "展开行" [ref=e2311] [cursor=pointer]
+                          - cell "failing" [ref=e2312]:
+                            - generic [ref=e2313]: failing
+                          - cell "inventory-instance-03-018" [ref=e2314]
+                          - cell "503" [ref=e2315]
+                          - cell "97ms" [ref=e2316]
+                          - cell "708" [ref=e2317]
+                          - cell "0/708" [ref=e2318]
+                          - cell "10s / 1500ms" [ref=e2319]
+                          - cell "2026/6/12 20:58:38" [ref=e2320]
+                          - cell [ref=e2321]:
+                            - switch [checked] [ref=e2322] [cursor=pointer]
+                          - cell "edit delete" [ref=e2325]:
+                            - generic [ref=e2326]:
+                              - button "edit" [ref=e2328] [cursor=pointer]:
+                                - img "edit" [ref=e2330]:
+                                  - img [ref=e2331]
+                              - button "delete" [ref=e2334] [cursor=pointer]:
+                                - img "delete" [ref=e2336]:
+                                  - img [ref=e2337]
+                        - row "展开行 failing inventory-instance-03-018 503 3ms 709 0/709 10s / 1500ms 2026/6/12 20:58:46 edit delete" [ref=e2339]:
+                          - cell "展开行" [ref=e2340]:
+                            - button "展开行" [ref=e2341] [cursor=pointer]
+                          - cell "failing" [ref=e2342]:
+                            - generic [ref=e2343]: failing
+                          - cell "inventory-instance-03-018" [ref=e2344]
+                          - cell "503" [ref=e2345]
+                          - cell "3ms" [ref=e2346]
+                          - cell "709" [ref=e2347]
+                          - cell "0/709" [ref=e2348]
+                          - cell "10s / 1500ms" [ref=e2349]
+                          - cell "2026/6/12 20:58:46" [ref=e2350]
+                          - cell [ref=e2351]:
+                            - switch [checked] [ref=e2352] [cursor=pointer]
+                          - cell "edit delete" [ref=e2355]:
+                            - generic [ref=e2356]:
+                              - button "edit" [ref=e2358] [cursor=pointer]:
+                                - img "edit" [ref=e2360]:
+                                  - img [ref=e2361]
+                              - button "delete" [ref=e2364] [cursor=pointer]:
+                                - img "delete" [ref=e2366]:
+                                  - img [ref=e2367]
+                        - row "展开行 failing inventory-instance-03-018 503 12ms 708 0/708 10s / 1500ms 2026/6/12 20:58:38 edit delete" [ref=e2369]:
+                          - cell "展开行" [ref=e2370]:
+                            - button "展开行" [ref=e2371] [cursor=pointer]
+                          - cell "failing" [ref=e2372]:
+                            - generic [ref=e2373]: failing
+                          - cell "inventory-instance-03-018" [ref=e2374]
+                          - cell "503" [ref=e2375]
+                          - cell "12ms" [ref=e2376]
+                          - cell "708" [ref=e2377]
+                          - cell "0/708" [ref=e2378]
+                          - cell "10s / 1500ms" [ref=e2379]
+                          - cell "2026/6/12 20:58:38" [ref=e2380]
+                          - cell [ref=e2381]:
+                            - switch [checked] [ref=e2382] [cursor=pointer]
+                          - cell "edit delete" [ref=e2385]:
+                            - generic [ref=e2386]:
+                              - button "edit" [ref=e2388] [cursor=pointer]:
+                                - img "edit" [ref=e2390]:
+                                  - img [ref=e2391]
+                              - button "delete" [ref=e2394] [cursor=pointer]:
+                                - img "delete" [ref=e2396]:
+                                  - img [ref=e2397]
+                        - row "展开行 failing inventory-instance-03-042 503 44ms 709 0/709 10s / 1500ms 2026/6/12 20:58:38 edit delete" [ref=e2399]:
+                          - cell "展开行" [ref=e2400]:
+                            - button "展开行" [ref=e2401] [cursor=pointer]
+                          - cell "failing" [ref=e2402]:
+                            - generic [ref=e2403]: failing
+                          - cell "inventory-instance-03-042" [ref=e2404]
+                          - cell "503" [ref=e2405]
+                          - cell "44ms" [ref=e2406]
+                          - cell "709" [ref=e2407]
+                          - cell "0/709" [ref=e2408]
+                          - cell "10s / 1500ms" [ref=e2409]
+                          - cell "2026/6/12 20:58:38" [ref=e2410]
+                          - cell [ref=e2411]:
+                            - switch [checked] [ref=e2412] [cursor=pointer]
+                          - cell "edit delete" [ref=e2415]:
+                            - generic [ref=e2416]:
+                              - button "edit" [ref=e2418] [cursor=pointer]:
+                                - img "edit" [ref=e2420]:
+                                  - img [ref=e2421]
+                              - button "delete" [ref=e2424] [cursor=pointer]:
+                                - img "delete" [ref=e2426]:
+                                  - img [ref=e2427]
+                        - row "展开行 failing inventory-instance-03-042 503 0ms 709 0/709 10s / 1500ms 2026/6/12 20:58:41 edit delete" [ref=e2429]:
+                          - cell "展开行" [ref=e2430]:
+                            - button "展开行" [ref=e2431] [cursor=pointer]
+                          - cell "failing" [ref=e2432]:
+                            - generic [ref=e2433]: failing
+                          - cell "inventory-instance-03-042" [ref=e2434]
+                          - cell "503" [ref=e2435]
+                          - cell "0ms" [ref=e2436]
+                          - cell "709" [ref=e2437]
+                          - cell "0/709" [ref=e2438]
+                          - cell "10s / 1500ms" [ref=e2439]
+                          - cell "2026/6/12 20:58:41" [ref=e2440]
+                          - cell [ref=e2441]:
+                            - switch [checked] [ref=e2442] [cursor=pointer]
+                          - cell "edit delete" [ref=e2445]:
+                            - generic [ref=e2446]:
+                              - button "edit" [ref=e2448] [cursor=pointer]:
+                                - img "edit" [ref=e2450]:
+                                  - img [ref=e2451]
+                              - button "delete" [ref=e2454] [cursor=pointer]:
+                                - img "delete" [ref=e2456]:
+                                  - img [ref=e2457]
+                        - row "展开行 failing inventory-instance-03-042 503 209ms 709 0/709 10s / 1500ms 2026/6/12 20:58:40 edit delete" [ref=e2459]:
+                          - cell "展开行" [ref=e2460]:
+                            - button "展开行" [ref=e2461] [cursor=pointer]
+                          - cell "failing" [ref=e2462]:
+                            - generic [ref=e2463]: failing
+                          - cell "inventory-instance-03-042" [ref=e2464]
+                          - cell "503" [ref=e2465]
+                          - cell "209ms" [ref=e2466]
+                          - cell "709" [ref=e2467]
+                          - cell "0/709" [ref=e2468]
+                          - cell "10s / 1500ms" [ref=e2469]
+                          - cell "2026/6/12 20:58:40" [ref=e2470]
+                          - cell [ref=e2471]:
+                            - switch [checked] [ref=e2472] [cursor=pointer]
+                          - cell "edit delete" [ref=e2475]:
+                            - generic [ref=e2476]:
+                              - button "edit" [ref=e2478] [cursor=pointer]:
+                                - img "edit" [ref=e2480]:
+                                  - img [ref=e2481]
+                              - button "delete" [ref=e2484] [cursor=pointer]:
+                                - img "delete" [ref=e2486]:
+                                  - img [ref=e2487]
+                        - row "展开行 failing inventory-instance-03-066 503 9ms 709 0/709 10s / 1500ms 2026/6/12 20:58:47 edit delete" [ref=e2489]:
+                          - cell "展开行" [ref=e2490]:
+                            - button "展开行" [ref=e2491] [cursor=pointer]
+                          - cell "failing" [ref=e2492]:
+                            - generic [ref=e2493]: failing
+                          - cell "inventory-instance-03-066" [ref=e2494]
+                          - cell "503" [ref=e2495]
+                          - cell "9ms" [ref=e2496]
+                          - cell "709" [ref=e2497]
+                          - cell "0/709" [ref=e2498]
+                          - cell "10s / 1500ms" [ref=e2499]
+                          - cell "2026/6/12 20:58:47" [ref=e2500]
+                          - cell [ref=e2501]:
+                            - switch [checked] [ref=e2502] [cursor=pointer]
+                          - cell "edit delete" [ref=e2505]:
+                            - generic [ref=e2506]:
+                              - button "edit" [ref=e2508] [cursor=pointer]:
+                                - img "edit" [ref=e2510]:
+                                  - img [ref=e2511]
+                              - button "delete" [ref=e2514] [cursor=pointer]:
+                                - img "delete" [ref=e2516]:
+                                  - img [ref=e2517]
+                        - row "展开行 failing inventory-instance-03-066 503 0ms 709 0/709 10s / 1500ms 2026/6/12 20:58:45 edit delete" [ref=e2519]:
+                          - cell "展开行" [ref=e2520]:
+                            - button "展开行" [ref=e2521] [cursor=pointer]
+                          - cell "failing" [ref=e2522]:
+                            - generic [ref=e2523]: failing
+                          - cell "inventory-instance-03-066" [ref=e2524]
+                          - cell "503" [ref=e2525]
+                          - cell "0ms" [ref=e2526]
+                          - cell "709" [ref=e2527]
+                          - cell "0/709" [ref=e2528]
+                          - cell "10s / 1500ms" [ref=e2529]
+                          - cell "2026/6/12 20:58:45" [ref=e2530]
+                          - cell [ref=e2531]:
+                            - switch [checked] [ref=e2532] [cursor=pointer]
+                          - cell "edit delete" [ref=e2535]:
+                            - generic [ref=e2536]:
+                              - button "edit" [ref=e2538] [cursor=pointer]:
+                                - img "edit" [ref=e2540]:
+                                  - img [ref=e2541]
+                              - button "delete" [ref=e2544] [cursor=pointer]:
+                                - img "delete" [ref=e2546]:
+                                  - img [ref=e2547]
+                        - row "展开行 failing inventory-instance-03-066 503 0ms 709 0/709 10s / 1500ms 2026/6/12 20:58:45 edit delete" [ref=e2549]:
+                          - cell "展开行" [ref=e2550]:
+                            - button "展开行" [ref=e2551] [cursor=pointer]
+                          - cell "failing" [ref=e2552]:
+                            - generic [ref=e2553]: failing
+                          - cell "inventory-instance-03-066" [ref=e2554]
+                          - cell "503" [ref=e2555]
+                          - cell "0ms" [ref=e2556]
+                          - cell "709" [ref=e2557]
+                          - cell "0/709" [ref=e2558]
+                          - cell "10s / 1500ms" [ref=e2559]
+                          - cell "2026/6/12 20:58:45" [ref=e2560]
+                          - cell [ref=e2561]:
+                            - switch [checked] [ref=e2562] [cursor=pointer]
+                          - cell "edit delete" [ref=e2565]:
+                            - generic [ref=e2566]:
+                              - button "edit" [ref=e2568] [cursor=pointer]:
+                                - img "edit" [ref=e2570]:
+                                  - img [ref=e2571]
+                              - button "delete" [ref=e2574] [cursor=pointer]:
+                                - img "delete" [ref=e2576]:
+                                  - img [ref=e2577]
+                        - row "展开行 failing inventory-instance-03-090 503 0ms 709 0/709 10s / 1500ms 2026/6/12 20:58:41 edit delete" [ref=e2579]:
+                          - cell "展开行" [ref=e2580]:
+                            - button "展开行" [ref=e2581] [cursor=pointer]
+                          - cell "failing" [ref=e2582]:
+                            - generic [ref=e2583]: failing
+                          - cell "inventory-instance-03-090" [ref=e2584]
+                          - cell "503" [ref=e2585]
+                          - cell "0ms" [ref=e2586]
+                          - cell "709" [ref=e2587]
+                          - cell "0/709" [ref=e2588]
+                          - cell "10s / 1500ms" [ref=e2589]
+                          - cell "2026/6/12 20:58:41" [ref=e2590]
+                          - cell [ref=e2591]:
+                            - switch [checked] [ref=e2592] [cursor=pointer]
+                          - cell "edit delete" [ref=e2595]:
+                            - generic [ref=e2596]:
+                              - button "edit" [ref=e2598] [cursor=pointer]:
+                                - img "edit" [ref=e2600]:
+                                  - img [ref=e2601]
+                              - button "delete" [ref=e2604] [cursor=pointer]:
+                                - img "delete" [ref=e2606]:
+                                  - img [ref=e2607]
+                        - row "展开行 failing inventory-instance-03-090 503 647ms 709 0/709 10s / 1500ms 2026/6/12 20:58:40 edit delete" [ref=e2609]:
+                          - cell "展开行" [ref=e2610]:
+                            - button "展开行" [ref=e2611] [cursor=pointer]
+                          - cell "failing" [ref=e2612]:
+                            - generic [ref=e2613]: failing
+                          - cell "inventory-instance-03-090" [ref=e2614]
+                          - cell "503" [ref=e2615]
+                          - cell "647ms" [ref=e2616]
+                          - cell "709" [ref=e2617]
+                          - cell "0/709" [ref=e2618]
+                          - cell "10s / 1500ms" [ref=e2619]
+                          - cell "2026/6/12 20:58:40" [ref=e2620]
+                          - cell [ref=e2621]:
+                            - switch [checked] [ref=e2622] [cursor=pointer]
+                          - cell "edit delete" [ref=e2625]:
+                            - generic [ref=e2626]:
+                              - button "edit" [ref=e2628] [cursor=pointer]:
+                                - img "edit" [ref=e2630]:
+                                  - img [ref=e2631]
+                              - button "delete" [ref=e2634] [cursor=pointer]:
+                                - img "delete" [ref=e2636]:
+                                  - img [ref=e2637]
+                        - row "展开行 failing inventory-instance-03-090 503 43ms 709 0/709 10s / 1500ms 2026/6/12 20:58:38 edit delete" [ref=e2639]:
+                          - cell "展开行" [ref=e2640]:
+                            - button "展开行" [ref=e2641] [cursor=pointer]
+                          - cell "failing" [ref=e2642]:
+                            - generic [ref=e2643]: failing
+                          - cell "inventory-instance-03-090" [ref=e2644]
+                          - cell "503" [ref=e2645]
+                          - cell "43ms" [ref=e2646]
+                          - cell "709" [ref=e2647]
+                          - cell "0/709" [ref=e2648]
+                          - cell "10s / 1500ms" [ref=e2649]
+                          - cell "2026/6/12 20:58:38" [ref=e2650]
+                          - cell [ref=e2651]:
+                            - switch [checked] [ref=e2652] [cursor=pointer]
+                          - cell "edit delete" [ref=e2655]:
+                            - generic [ref=e2656]:
+                              - button "edit" [ref=e2658] [cursor=pointer]:
+                                - img "edit" [ref=e2660]:
+                                  - img [ref=e2661]
+                              - button "delete" [ref=e2664] [cursor=pointer]:
+                                - img "delete" [ref=e2666]:
+                                  - img [ref=e2667]
+                        - row "展开行 failing inventory-instance-03-114 503 0ms 709 0/709 10s / 1500ms 2026/6/12 20:58:46 edit delete" [ref=e2669]:
+                          - cell "展开行" [ref=e2670]:
+                            - button "展开行" [ref=e2671] [cursor=pointer]
+                          - cell "failing" [ref=e2672]:
+                            - generic [ref=e2673]: failing
+                          - cell "inventory-instance-03-114" [ref=e2674]
+                          - cell "503" [ref=e2675]
+                          - cell "0ms" [ref=e2676]
+                          - cell "709" [ref=e2677]
+                          - cell "0/709" [ref=e2678]
+                          - cell "10s / 1500ms" [ref=e2679]
+                          - cell "2026/6/12 20:58:46" [ref=e2680]
+                          - cell [ref=e2681]:
+                            - switch [checked] [ref=e2682] [cursor=pointer]
+                          - cell "edit delete" [ref=e2685]:
+                            - generic [ref=e2686]:
+                              - button "edit" [ref=e2688] [cursor=pointer]:
+                                - img "edit" [ref=e2690]:
+                                  - img [ref=e2691]
+                              - button "delete" [ref=e2694] [cursor=pointer]:
+                                - img "delete" [ref=e2696]:
+                                  - img [ref=e2697]
+                        - row "展开行 failing inventory-instance-03-114 503 0ms 709 0/709 10s / 1500ms 2026/6/12 20:58:41 edit delete" [ref=e2699]:
+                          - cell "展开行" [ref=e2700]:
+                            - button "展开行" [ref=e2701] [cursor=pointer]
+                          - cell "failing" [ref=e2702]:
+                            - generic [ref=e2703]: failing
+                          - cell "inventory-instance-03-114" [ref=e2704]
+                          - cell "503" [ref=e2705]
+                          - cell "0ms" [ref=e2706]
+                          - cell "709" [ref=e2707]
+                          - cell "0/709" [ref=e2708]
+                          - cell "10s / 1500ms" [ref=e2709]
+                          - cell "2026/6/12 20:58:41" [ref=e2710]
+                          - cell [ref=e2711]:
+                            - switch [checked] [ref=e2712] [cursor=pointer]
+                          - cell "edit delete" [ref=e2715]:
+                            - generic [ref=e2716]:
+                              - button "edit" [ref=e2718] [cursor=pointer]:
+                                - img "edit" [ref=e2720]:
+                                  - img [ref=e2721]
+                              - button "delete" [ref=e2724] [cursor=pointer]:
+                                - img "delete" [ref=e2726]:
+                                  - img [ref=e2727]
+                        - row "展开行 failing inventory-instance-03-114 503 4ms 709 0/709 10s / 1500ms 2026/6/12 20:58:43 edit delete" [ref=e2729]:
+                          - cell "展开行" [ref=e2730]:
+                            - button "展开行" [ref=e2731] [cursor=pointer]
+                          - cell "failing" [ref=e2732]:
+                            - generic [ref=e2733]: failing
+                          - cell "inventory-instance-03-114" [ref=e2734]
+                          - cell "503" [ref=e2735]
+                          - cell "4ms" [ref=e2736]
+                          - cell "709" [ref=e2737]
+                          - cell "0/709" [ref=e2738]
+                          - cell "10s / 1500ms" [ref=e2739]
+                          - cell "2026/6/12 20:58:43" [ref=e2740]
+                          - cell [ref=e2741]:
+                            - switch [checked] [ref=e2742] [cursor=pointer]
+                          - cell "edit delete" [ref=e2745]:
+                            - generic [ref=e2746]:
+                              - button "edit" [ref=e2748] [cursor=pointer]:
+                                - img "edit" [ref=e2750]:
+                                  - img [ref=e2751]
+                              - button "delete" [ref=e2754] [cursor=pointer]:
+                                - img "delete" [ref=e2756]:
+                                  - img [ref=e2757]
+                        - row "展开行 failing inventory-instance-03-138 503 198ms 708 0/708 10s / 1500ms 2026/6/12 20:58:39 edit delete" [ref=e2759]:
+                          - cell "展开行" [ref=e2760]:
+                            - button "展开行" [ref=e2761] [cursor=pointer]
+                          - cell "failing" [ref=e2762]:
+                            - generic [ref=e2763]: failing
+                          - cell "inventory-instance-03-138" [ref=e2764]
+                          - cell "503" [ref=e2765]
+                          - cell "198ms" [ref=e2766]
+                          - cell "708" [ref=e2767]
+                          - cell "0/708" [ref=e2768]
+                          - cell "10s / 1500ms" [ref=e2769]
+                          - cell "2026/6/12 20:58:39" [ref=e2770]
+                          - cell [ref=e2771]:
+                            - switch [checked] [ref=e2772] [cursor=pointer]
+                          - cell "edit delete" [ref=e2775]:
+                            - generic [ref=e2776]:
+                              - button "edit" [ref=e2778] [cursor=pointer]:
+                                - img "edit" [ref=e2780]:
+                                  - img [ref=e2781]
+                              - button "delete" [ref=e2784] [cursor=pointer]:
+                                - img "delete" [ref=e2786]:
+                                  - img [ref=e2787]
+                        - row "展开行 failing inventory-instance-03-138 503 2ms 709 0/709 10s / 1500ms 2026/6/12 20:58:43 edit delete" [ref=e2789]:
+                          - cell "展开行" [ref=e2790]:
+                            - button "展开行" [ref=e2791] [cursor=pointer]
+                          - cell "failing" [ref=e2792]:
+                            - generic [ref=e2793]: failing
+                          - cell "inventory-instance-03-138" [ref=e2794]
+                          - cell "503" [ref=e2795]
+                          - cell "2ms" [ref=e2796]
+                          - cell "709" [ref=e2797]
+                          - cell "0/709" [ref=e2798]
+                          - cell "10s / 1500ms" [ref=e2799]
+                          - cell "2026/6/12 20:58:43" [ref=e2800]
+                          - cell [ref=e2801]:
+                            - switch [checked] [ref=e2802] [cursor=pointer]
+                          - cell "edit delete" [ref=e2805]:
+                            - generic [ref=e2806]:
+                              - button "edit" [ref=e2808] [cursor=pointer]:
+                                - img "edit" [ref=e2810]:
+                                  - img [ref=e2811]
+                              - button "delete" [ref=e2814] [cursor=pointer]:
+                                - img "delete" [ref=e2816]:
+                                  - img [ref=e2817]
+                        - row "展开行 failing inventory-instance-03-138 503 0ms 709 0/709 10s / 1500ms 2026/6/12 20:58:47 edit delete" [ref=e2819]:
+                          - cell "展开行" [ref=e2820]:
+                            - button "展开行" [ref=e2821] [cursor=pointer]
+                          - cell "failing" [ref=e2822]:
+                            - generic [ref=e2823]: failing
+                          - cell "inventory-instance-03-138" [ref=e2824]
+                          - cell "503" [ref=e2825]
+                          - cell "0ms" [ref=e2826]
+                          - cell "709" [ref=e2827]
+                          - cell "0/709" [ref=e2828]
+                          - cell "10s / 1500ms" [ref=e2829]
+                          - cell "2026/6/12 20:58:47" [ref=e2830]
+                          - cell [ref=e2831]:
+                            - switch [checked] [ref=e2832] [cursor=pointer]
+                          - cell "edit delete" [ref=e2835]:
+                            - generic [ref=e2836]:
+                              - button "edit" [ref=e2838] [cursor=pointer]:
+                                - img "edit" [ref=e2840]:
+                                  - img [ref=e2841]
+                              - button "delete" [ref=e2844] [cursor=pointer]:
+                                - img "delete" [ref=e2846]:
+                                  - img [ref=e2847]
+                        - row "展开行 failing inventory-instance-03-162 503 0ms 709 0/709 10s / 1500ms 2026/6/12 20:58:41 edit delete" [ref=e2849]:
+                          - cell "展开行" [ref=e2850]:
+                            - button "展开行" [ref=e2851] [cursor=pointer]
+                          - cell "failing" [ref=e2852]:
+                            - generic [ref=e2853]: failing
+                          - cell "inventory-instance-03-162" [ref=e2854]
+                          - cell "503" [ref=e2855]
+                          - cell "0ms" [ref=e2856]
+                          - cell "709" [ref=e2857]
+                          - cell "0/709" [ref=e2858]
+                          - cell "10s / 1500ms" [ref=e2859]
+                          - cell "2026/6/12 20:58:41" [ref=e2860]
+                          - cell [ref=e2861]:
+                            - switch [checked] [ref=e2862] [cursor=pointer]
+                          - cell "edit delete" [ref=e2865]:
+                            - generic [ref=e2866]:
+                              - button "edit" [ref=e2868] [cursor=pointer]:
+                                - img "edit" [ref=e2870]:
+                                  - img [ref=e2871]
+                              - button "delete" [ref=e2874] [cursor=pointer]:
+                                - img "delete" [ref=e2876]:
+                                  - img [ref=e2877]
+                        - row "展开行 failing inventory-instance-03-162 503 0ms 709 0/709 10s / 1500ms 2026/6/12 20:58:46 edit delete" [ref=e2879]:
+                          - cell "展开行" [ref=e2880]:
+                            - button "展开行" [ref=e2881] [cursor=pointer]
+                          - cell "failing" [ref=e2882]:
+                            - generic [ref=e2883]: failing
+                          - cell "inventory-instance-03-162" [ref=e2884]
+                          - cell "503" [ref=e2885]
+                          - cell "0ms" [ref=e2886]
+                          - cell "709" [ref=e2887]
+                          - cell "0/709" [ref=e2888]
+                          - cell "10s / 1500ms" [ref=e2889]
+                          - cell "2026/6/12 20:58:46" [ref=e2890]
+                          - cell [ref=e2891]:
+                            - switch [checked] [ref=e2892] [cursor=pointer]
+                          - cell "edit delete" [ref=e2895]:
+                            - generic [ref=e2896]:
+                              - button "edit" [ref=e2898] [cursor=pointer]:
+                                - img "edit" [ref=e2900]:
+                                  - img [ref=e2901]
+                              - button "delete" [ref=e2904] [cursor=pointer]:
+                                - img "delete" [ref=e2906]:
+                                  - img [ref=e2907]
+                        - row "展开行 failing inventory-instance-03-162 503 0ms 709 0/709 10s / 1500ms 2026/6/12 20:58:47 edit delete" [ref=e2909]:
+                          - cell "展开行" [ref=e2910]:
+                            - button "展开行" [ref=e2911] [cursor=pointer]
+                          - cell "failing" [ref=e2912]:
+                            - generic [ref=e2913]: failing
+                          - cell "inventory-instance-03-162" [ref=e2914]
+                          - cell "503" [ref=e2915]
+                          - cell "0ms" [ref=e2916]
+                          - cell "709" [ref=e2917]
+                          - cell "0/709" [ref=e2918]
+                          - cell "10s / 1500ms" [ref=e2919]
+                          - cell "2026/6/12 20:58:47" [ref=e2920]
+                          - cell [ref=e2921]:
+                            - switch [checked] [ref=e2922] [cursor=pointer]
+                          - cell "edit delete" [ref=e2925]:
+                            - generic [ref=e2926]:
+                              - button "edit" [ref=e2928] [cursor=pointer]:
+                                - img "edit" [ref=e2930]:
+                                  - img [ref=e2931]
+                              - button "delete" [ref=e2934] [cursor=pointer]:
+                                - img "delete" [ref=e2936]:
+                                  - img [ref=e2937]
+                        - row "展开行 failing inventory-instance-03-186 503 0ms 709 0/709 10s / 1500ms 2026/6/12 20:58:46 edit delete" [ref=e2939]:
+                          - cell "展开行" [ref=e2940]:
+                            - button "展开行" [ref=e2941] [cursor=pointer]
+                          - cell "failing" [ref=e2942]:
+                            - generic [ref=e2943]: failing
+                          - cell "inventory-instance-03-186" [ref=e2944]
+                          - cell "503" [ref=e2945]
+                          - cell "0ms" [ref=e2946]
+                          - cell "709" [ref=e2947]
+                          - cell "0/709" [ref=e2948]
+                          - cell "10s / 1500ms" [ref=e2949]
+                          - cell "2026/6/12 20:58:46" [ref=e2950]
+                          - cell [ref=e2951]:
+                            - switch [checked] [ref=e2952] [cursor=pointer]
+                          - cell "edit delete" [ref=e2955]:
+                            - generic [ref=e2956]:
+                              - button "edit" [ref=e2958] [cursor=pointer]:
+                                - img "edit" [ref=e2960]:
+                                  - img [ref=e2961]
+                              - button "delete" [ref=e2964] [cursor=pointer]:
+                                - img "delete" [ref=e2966]:
+                                  - img [ref=e2967]
+                        - row "展开行 failing inventory-instance-03-186 503 6ms 709 0/709 10s / 1500ms 2026/6/12 20:58:47 edit delete" [ref=e2969]:
+                          - cell "展开行" [ref=e2970]:
+                            - button "展开行" [ref=e2971] [cursor=pointer]
+                          - cell "failing" [ref=e2972]:
+                            - generic [ref=e2973]: failing
+                          - cell "inventory-instance-03-186" [ref=e2974]
+                          - cell "503" [ref=e2975]
+                          - cell "6ms" [ref=e2976]
+                          - cell "709" [ref=e2977]
+                          - cell "0/709" [ref=e2978]
+                          - cell "10s / 1500ms" [ref=e2979]
+                          - cell "2026/6/12 20:58:47" [ref=e2980]
+                          - cell [ref=e2981]:
+                            - switch [checked] [ref=e2982] [cursor=pointer]
+                          - cell "edit delete" [ref=e2985]:
+                            - generic [ref=e2986]:
+                              - button "edit" [ref=e2988] [cursor=pointer]:
+                                - img "edit" [ref=e2990]:
+                                  - img [ref=e2991]
+                              - button "delete" [ref=e2994] [cursor=pointer]:
+                                - img "delete" [ref=e2996]:
+                                  - img [ref=e2997]
+                        - row "展开行 failing inventory-instance-03-186 503 39ms 709 0/709 10s / 1500ms 2026/6/12 20:58:44 edit delete" [ref=e2999]:
+                          - cell "展开行" [ref=e3000]:
+                            - button "展开行" [ref=e3001] [cursor=pointer]
+                          - cell "failing" [ref=e3002]:
+                            - generic [ref=e3003]: failing
+                          - cell "inventory-instance-03-186" [ref=e3004]
+                          - cell "503" [ref=e3005]
+                          - cell "39ms" [ref=e3006]
+                          - cell "709" [ref=e3007]
+                          - cell "0/709" [ref=e3008]
+                          - cell "10s / 1500ms" [ref=e3009]
+                          - cell "2026/6/12 20:58:44" [ref=e3010]
+                          - cell [ref=e3011]:
+                            - switch [checked] [ref=e3012] [cursor=pointer]
+                          - cell "edit delete" [ref=e3015]:
+                            - generic [ref=e3016]:
+                              - button "edit" [ref=e3018] [cursor=pointer]:
+                                - img "edit" [ref=e3020]:
+                                  - img [ref=e3021]
+                              - button "delete" [ref=e3024] [cursor=pointer]:
+                                - img "delete" [ref=e3026]:
+                                  - img [ref=e3027]
+                        - row "展开行 failing inventory-instance-03-210 503 218ms 709 0/709 10s / 1500ms 2026/6/12 20:58:39 edit delete" [ref=e3029]:
+                          - cell "展开行" [ref=e3030]:
+                            - button "展开行" [ref=e3031] [cursor=pointer]
+                          - cell "failing" [ref=e3032]:
+                            - generic [ref=e3033]: failing
+                          - cell "inventory-instance-03-210" [ref=e3034]
+                          - cell "503" [ref=e3035]
+                          - cell "218ms" [ref=e3036]
+                          - cell "709" [ref=e3037]
+                          - cell "0/709" [ref=e3038]
+                          - cell "10s / 1500ms" [ref=e3039]
+                          - cell "2026/6/12 20:58:39" [ref=e3040]
+                          - cell [ref=e3041]:
+                            - switch [checked] [ref=e3042] [cursor=pointer]
+                          - cell "edit delete" [ref=e3045]:
+                            - generic [ref=e3046]:
+                              - button "edit" [ref=e3048] [cursor=pointer]:
+                                - img "edit" [ref=e3050]:
+                                  - img [ref=e3051]
+                              - button "delete" [ref=e3054] [cursor=pointer]:
+                                - img "delete" [ref=e3056]:
+                                  - img [ref=e3057]
+                        - row "展开行 failing inventory-instance-03-210 503 8ms 710 0/710 10s / 1500ms 2026/6/12 20:58:47 edit delete" [ref=e3059]:
+                          - cell "展开行" [ref=e3060]:
+                            - button "展开行" [ref=e3061] [cursor=pointer]
+                          - cell "failing" [ref=e3062]:
+                            - generic [ref=e3063]: failing
+                          - cell "inventory-instance-03-210" [ref=e3064]
+                          - cell "503" [ref=e3065]
+                          - cell "8ms" [ref=e3066]
+                          - cell "710" [ref=e3067]
+                          - cell "0/710" [ref=e3068]
+                          - cell "10s / 1500ms" [ref=e3069]
+                          - cell "2026/6/12 20:58:47" [ref=e3070]
+                          - cell [ref=e3071]:
+                            - switch [checked] [ref=e3072] [cursor=pointer]
+                          - cell "edit delete" [ref=e3075]:
+                            - generic [ref=e3076]:
+                              - button "edit" [ref=e3078] [cursor=pointer]:
+                                - img "edit" [ref=e3080]:
+                                  - img [ref=e3081]
+                              - button "delete" [ref=e3084] [cursor=pointer]:
+                                - img "delete" [ref=e3086]:
+                                  - img [ref=e3087]
+                        - row "展开行 failing inventory-instance-03-210 503 32ms 709 0/709 10s / 1500ms 2026/6/12 20:58:44 edit delete" [ref=e3089]:
+                          - cell "展开行" [ref=e3090]:
+                            - button "展开行" [ref=e3091] [cursor=pointer]
+                          - cell "failing" [ref=e3092]:
+                            - generic [ref=e3093]: failing
+                          - cell "inventory-instance-03-210" [ref=e3094]
+                          - cell "503" [ref=e3095]
+                          - cell "32ms" [ref=e3096]
+                          - cell "709" [ref=e3097]
+                          - cell "0/709" [ref=e3098]
+                          - cell "10s / 1500ms" [ref=e3099]
+                          - cell "2026/6/12 20:58:44" [ref=e3100]
+                          - cell [ref=e3101]:
+                            - switch [checked] [ref=e3102] [cursor=pointer]
+                          - cell "edit delete" [ref=e3105]:
+                            - generic [ref=e3106]:
+                              - button "edit" [ref=e3108] [cursor=pointer]:
+                                - img "edit" [ref=e3110]:
+                                  - img [ref=e3111]
+                              - button "delete" [ref=e3114] [cursor=pointer]:
+                                - img "delete" [ref=e3116]:
+                                  - img [ref=e3117]
+                        - row "展开行 failing inventory-instance-03-234 503 35ms 709 0/709 10s / 1500ms 2026/6/12 20:58:44 edit delete" [ref=e3119]:
+                          - cell "展开行" [ref=e3120]:
+                            - button "展开行" [ref=e3121] [cursor=pointer]
+                          - cell "failing" [ref=e3122]:
+                            - generic [ref=e3123]: failing
+                          - cell "inventory-instance-03-234" [ref=e3124]
+                          - cell "503" [ref=e3125]
+                          - cell "35ms" [ref=e3126]
+                          - cell "709" [ref=e3127]
+                          - cell "0/709" [ref=e3128]
+                          - cell "10s / 1500ms" [ref=e3129]
+                          - cell "2026/6/12 20:58:44" [ref=e3130]
+                          - cell [ref=e3131]:
+                            - switch [checked] [ref=e3132] [cursor=pointer]
+                          - cell "edit delete" [ref=e3135]:
+                            - generic [ref=e3136]:
+                              - button "edit" [ref=e3138] [cursor=pointer]:
+                                - img "edit" [ref=e3140]:
+                                  - img [ref=e3141]
+                              - button "delete" [ref=e3144] [cursor=pointer]:
+                                - img "delete" [ref=e3146]:
+                                  - img [ref=e3147]
+                        - row "展开行 failing inventory-instance-03-234 503 0ms 709 0/709 10s / 1500ms 2026/6/12 20:58:45 edit delete" [ref=e3149]:
+                          - cell "展开行" [ref=e3150]:
+                            - button "展开行" [ref=e3151] [cursor=pointer]
+                          - cell "failing" [ref=e3152]:
+                            - generic [ref=e3153]: failing
+                          - cell "inventory-instance-03-234" [ref=e3154]
+                          - cell "503" [ref=e3155]
+                          - cell "0ms" [ref=e3156]
+                          - cell "709" [ref=e3157]
+                          - cell "0/709" [ref=e3158]
+                          - cell "10s / 1500ms" [ref=e3159]
+                          - cell "2026/6/12 20:58:45" [ref=e3160]
+                          - cell [ref=e3161]:
+                            - switch [checked] [ref=e3162] [cursor=pointer]
+                          - cell "edit delete" [ref=e3165]:
+                            - generic [ref=e3166]:
+                              - button "edit" [ref=e3168] [cursor=pointer]:
+                                - img "edit" [ref=e3170]:
+                                  - img [ref=e3171]
+                              - button "delete" [ref=e3174] [cursor=pointer]:
+                                - img "delete" [ref=e3176]:
+                                  - img [ref=e3177]
+                        - row "展开行 failing inventory-instance-03-234 503 41ms 709 0/709 10s / 1500ms 2026/6/12 20:58:44 edit delete" [ref=e3179]:
+                          - cell "展开行" [ref=e3180]:
+                            - button "展开行" [ref=e3181] [cursor=pointer]
+                          - cell "failing" [ref=e3182]:
+                            - generic [ref=e3183]: failing
+                          - cell "inventory-instance-03-234" [ref=e3184]
+                          - cell "503" [ref=e3185]
+                          - cell "41ms" [ref=e3186]
+                          - cell "709" [ref=e3187]
+                          - cell "0/709" [ref=e3188]
+                          - cell "10s / 1500ms" [ref=e3189]
+                          - cell "2026/6/12 20:58:44" [ref=e3190]
+                          - cell [ref=e3191]:
+                            - switch [checked] [ref=e3192] [cursor=pointer]
+                          - cell "edit delete" [ref=e3195]:
+                            - generic [ref=e3196]:
+                              - button "edit" [ref=e3198] [cursor=pointer]:
+                                - img "edit" [ref=e3200]:
+                                  - img [ref=e3201]
+                              - button "delete" [ref=e3204] [cursor=pointer]:
+                                - img "delete" [ref=e3206]:
+                                  - img [ref=e3207]
+                        - row "展开行 failing inventory-instance-03-258 503 0ms 709 0/709 10s / 1500ms 2026/6/12 20:58:46 edit delete" [ref=e3209]:
+                          - cell "展开行" [ref=e3210]:
+                            - button "展开行" [ref=e3211] [cursor=pointer]
+                          - cell "failing" [ref=e3212]:
+                            - generic [ref=e3213]: failing
+                          - cell "inventory-instance-03-258" [ref=e3214]
+                          - cell "503" [ref=e3215]
+                          - cell "0ms" [ref=e3216]
+                          - cell "709" [ref=e3217]
+                          - cell "0/709" [ref=e3218]
+                          - cell "10s / 1500ms" [ref=e3219]
+                          - cell "2026/6/12 20:58:46" [ref=e3220]
+                          - cell [ref=e3221]:
+                            - switch [checked] [ref=e3222] [cursor=pointer]
+                          - cell "edit delete" [ref=e3225]:
+                            - generic [ref=e3226]:
+                              - button "edit" [ref=e3228] [cursor=pointer]:
+                                - img "edit" [ref=e3230]:
+                                  - img [ref=e3231]
+                              - button "delete" [ref=e3234] [cursor=pointer]:
+                                - img "delete" [ref=e3236]:
+                                  - img [ref=e3237]
+                        - row "展开行 failing inventory-instance-03-258 503 43ms 708 0/708 10s / 1500ms 2026/6/12 20:58:43 edit delete" [ref=e3239]:
+                          - cell "展开行" [ref=e3240]:
+                            - button "展开行" [ref=e3241] [cursor=pointer]
+                          - cell "failing" [ref=e3242]:
+                            - generic [ref=e3243]: failing
+                          - cell "inventory-instance-03-258" [ref=e3244]
+                          - cell "503" [ref=e3245]
+                          - cell "43ms" [ref=e3246]
+                          - cell "708" [ref=e3247]
+                          - cell "0/708" [ref=e3248]
+                          - cell "10s / 1500ms" [ref=e3249]
+                          - cell "2026/6/12 20:58:43" [ref=e3250]
+                          - cell [ref=e3251]:
+                            - switch [checked] [ref=e3252] [cursor=pointer]
+                          - cell "edit delete" [ref=e3255]:
+                            - generic [ref=e3256]:
+                              - button "edit" [ref=e3258] [cursor=pointer]:
+                                - img "edit" [ref=e3260]:
+                                  - img [ref=e3261]
+                              - button "delete" [ref=e3264] [cursor=pointer]:
+                                - img "delete" [ref=e3266]:
+                                  - img [ref=e3267]
+                        - row "展开行 failing inventory-instance-03-258 503 0ms 709 0/709 10s / 1500ms 2026/6/12 20:58:45 edit delete" [ref=e3269]:
+                          - cell "展开行" [ref=e3270]:
+                            - button "展开行" [ref=e3271] [cursor=pointer]
+                          - cell "failing" [ref=e3272]:
+                            - generic [ref=e3273]: failing
+                          - cell "inventory-instance-03-258" [ref=e3274]
+                          - cell "503" [ref=e3275]
+                          - cell "0ms" [ref=e3276]
+                          - cell "709" [ref=e3277]
+                          - cell "0/709" [ref=e3278]
+                          - cell "10s / 1500ms" [ref=e3279]
+                          - cell "2026/6/12 20:58:45" [ref=e3280]
+                          - cell [ref=e3281]:
+                            - switch [checked] [ref=e3282] [cursor=pointer]
+                          - cell "edit delete" [ref=e3285]:
+                            - generic [ref=e3286]:
+                              - button "edit" [ref=e3288] [cursor=pointer]:
+                                - img "edit" [ref=e3290]:
+                                  - img [ref=e3291]
+                              - button "delete" [ref=e3294] [cursor=pointer]:
+                                - img "delete" [ref=e3296]:
+                                  - img [ref=e3297]
+                        - row "展开行 failing inventory-instance-03-282 503 153ms 709 0/709 10s / 1500ms 2026/6/12 20:58:43 edit delete" [ref=e3299]:
+                          - cell "展开行" [ref=e3300]:
+                            - button "展开行" [ref=e3301] [cursor=pointer]
+                          - cell "failing" [ref=e3302]:
+                            - generic [ref=e3303]: failing
+                          - cell "inventory-instance-03-282" [ref=e3304]
+                          - cell "503" [ref=e3305]
+                          - cell "153ms" [ref=e3306]
+                          - cell "709" [ref=e3307]
+                          - cell "0/709" [ref=e3308]
+                          - cell "10s / 1500ms" [ref=e3309]
+                          - cell "2026/6/12 20:58:43" [ref=e3310]
+                          - cell [ref=e3311]:
+                            - switch [checked] [ref=e3312] [cursor=pointer]
+                          - cell "edit delete" [ref=e3315]:
+                            - generic [ref=e3316]:
+                              - button "edit" [ref=e3318] [cursor=pointer]:
+                                - img "edit" [ref=e3320]:
+                                  - img [ref=e3321]
+                              - button "delete" [ref=e3324] [cursor=pointer]:
+                                - img "delete" [ref=e3326]:
+                                  - img [ref=e3327]
+                        - row "展开行 failing inventory-instance-03-282 503 49ms 709 0/709 10s / 1500ms 2026/6/12 20:58:43 edit delete" [ref=e3329]:
+                          - cell "展开行" [ref=e3330]:
+                            - button "展开行" [ref=e3331] [cursor=pointer]
+                          - cell "failing" [ref=e3332]:
+                            - generic [ref=e3333]: failing
+                          - cell "inventory-instance-03-282" [ref=e3334]
+                          - cell "503" [ref=e3335]
+                          - cell "49ms" [ref=e3336]
+                          - cell "709" [ref=e3337]
+                          - cell "0/709" [ref=e3338]
+                          - cell "10s / 1500ms" [ref=e3339]
+                          - cell "2026/6/12 20:58:43" [ref=e3340]
+                          - cell [ref=e3341]:
+                            - switch [checked] [ref=e3342] [cursor=pointer]
+                          - cell "edit delete" [ref=e3345]:
+                            - generic [ref=e3346]:
+                              - button "edit" [ref=e3348] [cursor=pointer]:
+                                - img "edit" [ref=e3350]:
+                                  - img [ref=e3351]
+                              - button "delete" [ref=e3354] [cursor=pointer]:
+                                - img "delete" [ref=e3356]:
+                                  - img [ref=e3357]
+                        - row "展开行 failing inventory-instance-03-282 503 13ms 709 0/709 10s / 1500ms 2026/6/12 20:58:42 edit delete" [ref=e3359]:
+                          - cell "展开行" [ref=e3360]:
+                            - button "展开行" [ref=e3361] [cursor=pointer]
+                          - cell "failing" [ref=e3362]:
+                            - generic [ref=e3363]: failing
+                          - cell "inventory-instance-03-282" [ref=e3364]
+                          - cell "503" [ref=e3365]
+                          - cell "13ms" [ref=e3366]
+                          - cell "709" [ref=e3367]
+                          - cell "0/709" [ref=e3368]
+                          - cell "10s / 1500ms" [ref=e3369]
+                          - cell "2026/6/12 20:58:42" [ref=e3370]
+                          - cell [ref=e3371]:
+                            - switch [checked] [ref=e3372] [cursor=pointer]
+                          - cell "edit delete" [ref=e3375]:
+                            - generic [ref=e3376]:
+                              - button "edit" [ref=e3378] [cursor=pointer]:
+                                - img "edit" [ref=e3380]:
+                                  - img [ref=e3381]
+                              - button "delete" [ref=e3384] [cursor=pointer]:
+                                - img "delete" [ref=e3386]:
+                                  - img [ref=e3387]
+                        - row "展开行 failing inventory-instance-03-306 503 0ms 709 0/709 10s / 1500ms 2026/6/12 20:58:45 edit delete" [ref=e3389]:
+                          - cell "展开行" [ref=e3390]:
+                            - button "展开行" [ref=e3391] [cursor=pointer]
+                          - cell "failing" [ref=e3392]:
+                            - generic [ref=e3393]: failing
+                          - cell "inventory-instance-03-306" [ref=e3394]
+                          - cell "503" [ref=e3395]
+                          - cell "0ms" [ref=e3396]
+                          - cell "709" [ref=e3397]
+                          - cell "0/709" [ref=e3398]
+                          - cell "10s / 1500ms" [ref=e3399]
+                          - cell "2026/6/12 20:58:45" [ref=e3400]
+                          - cell [ref=e3401]:
+                            - switch [checked] [ref=e3402] [cursor=pointer]
+                          - cell "edit delete" [ref=e3405]:
+                            - generic [ref=e3406]:
+                              - button "edit" [ref=e3408] [cursor=pointer]:
+                                - img "edit" [ref=e3410]:
+                                  - img [ref=e3411]
+                              - button "delete" [ref=e3414] [cursor=pointer]:
+                                - img "delete" [ref=e3416]:
+                                  - img [ref=e3417]
+                        - row "展开行 failing inventory-instance-03-306 503 0ms 709 0/709 10s / 1500ms 2026/6/12 20:58:45 edit delete" [ref=e3419]:
+                          - cell "展开行" [ref=e3420]:
+                            - button "展开行" [ref=e3421] [cursor=pointer]
+                          - cell "failing" [ref=e3422]:
+                            - generic [ref=e3423]: failing
+                          - cell "inventory-instance-03-306" [ref=e3424]
+                          - cell "503" [ref=e3425]
+                          - cell "0ms" [ref=e3426]
+                          - cell "709" [ref=e3427]
+                          - cell "0/709" [ref=e3428]
+                          - cell "10s / 1500ms" [ref=e3429]
+                          - cell "2026/6/12 20:58:45" [ref=e3430]
+                          - cell [ref=e3431]:
+                            - switch [checked] [ref=e3432] [cursor=pointer]
+                          - cell "edit delete" [ref=e3435]:
+                            - generic [ref=e3436]:
+                              - button "edit" [ref=e3438] [cursor=pointer]:
+                                - img "edit" [ref=e3440]:
+                                  - img [ref=e3441]
+                              - button "delete" [ref=e3444] [cursor=pointer]:
+                                - img "delete" [ref=e3446]:
+                                  - img [ref=e3447]
+                        - row "展开行 failing inventory-instance-03-306 503 2ms 709 0/709 10s / 1500ms 2026/6/12 20:58:47 edit delete" [ref=e3449]:
+                          - cell "展开行" [ref=e3450]:
+                            - button "展开行" [ref=e3451] [cursor=pointer]
+                          - cell "failing" [ref=e3452]:
+                            - generic [ref=e3453]: failing
+                          - cell "inventory-instance-03-306" [ref=e3454]
+                          - cell "503" [ref=e3455]
+                          - cell "2ms" [ref=e3456]
+                          - cell "709" [ref=e3457]
+                          - cell "0/709" [ref=e3458]
+                          - cell "10s / 1500ms" [ref=e3459]
+                          - cell "2026/6/12 20:58:47" [ref=e3460]
+                          - cell [ref=e3461]:
+                            - switch [checked] [ref=e3462] [cursor=pointer]
+                          - cell "edit delete" [ref=e3465]:
+                            - generic [ref=e3466]:
+                              - button "edit" [ref=e3468] [cursor=pointer]:
+                                - img "edit" [ref=e3470]:
+                                  - img [ref=e3471]
+                              - button "delete" [ref=e3474] [cursor=pointer]:
+                                - img "delete" [ref=e3476]:
+                                  - img [ref=e3477]
+                        - row "展开行 failing inventory-instance-03-330 503 53ms 709 0/709 10s / 1500ms 2026/6/12 20:58:40 edit delete" [ref=e3479]:
+                          - cell "展开行" [ref=e3480]:
+                            - button "展开行" [ref=e3481] [cursor=pointer]
+                          - cell "failing" [ref=e3482]:
+                            - generic [ref=e3483]: failing
+                          - cell "inventory-instance-03-330" [ref=e3484]
+                          - cell "503" [ref=e3485]
+                          - cell "53ms" [ref=e3486]
+                          - cell "709" [ref=e3487]
+                          - cell "0/709" [ref=e3488]
+                          - cell "10s / 1500ms" [ref=e3489]
+                          - cell "2026/6/12 20:58:40" [ref=e3490]
+                          - cell [ref=e3491]:
+                            - switch [checked] [ref=e3492] [cursor=pointer]
+                          - cell "edit delete" [ref=e3495]:
+                            - generic [ref=e3496]:
+                              - button "edit" [ref=e3498] [cursor=pointer]:
+                                - img "edit" [ref=e3500]:
+                                  - img [ref=e3501]
+                              - button "delete" [ref=e3504] [cursor=pointer]:
+                                - img "delete" [ref=e3506]:
+                                  - img [ref=e3507]
+                        - row "展开行 failing inventory-instance-03-330 503 1ms 709 0/709 10s / 1500ms 2026/6/12 20:58:40 edit delete" [ref=e3509]:
+                          - cell "展开行" [ref=e3510]:
+                            - button "展开行" [ref=e3511] [cursor=pointer]
+                          - cell "failing" [ref=e3512]:
+                            - generic [ref=e3513]: failing
+                          - cell "inventory-instance-03-330" [ref=e3514]
+                          - cell "503" [ref=e3515]
+                          - cell "1ms" [ref=e3516]
+                          - cell "709" [ref=e3517]
+                          - cell "0/709" [ref=e3518]
+                          - cell "10s / 1500ms" [ref=e3519]
+                          - cell "2026/6/12 20:58:40" [ref=e3520]
+                          - cell [ref=e3521]:
+                            - switch [checked] [ref=e3522] [cursor=pointer]
+                          - cell "edit delete" [ref=e3525]:
+                            - generic [ref=e3526]:
+                              - button "edit" [ref=e3528] [cursor=pointer]:
+                                - img "edit" [ref=e3530]:
+                                  - img [ref=e3531]
+                              - button "delete" [ref=e3534] [cursor=pointer]:
+                                - img "delete" [ref=e3536]:
+                                  - img [ref=e3537]
+                        - row "展开行 failing inventory-instance-03-330 503 43ms 709 0/709 10s / 1500ms 2026/6/12 20:58:40 edit delete" [ref=e3539]:
+                          - cell "展开行" [ref=e3540]:
+                            - button "展开行" [ref=e3541] [cursor=pointer]
+                          - cell "failing" [ref=e3542]:
+                            - generic [ref=e3543]: failing
+                          - cell "inventory-instance-03-330" [ref=e3544]
+                          - cell "503" [ref=e3545]
+                          - cell "43ms" [ref=e3546]
+                          - cell "709" [ref=e3547]
+                          - cell "0/709" [ref=e3548]
+                          - cell "10s / 1500ms" [ref=e3549]
+                          - cell "2026/6/12 20:58:40" [ref=e3550]
+                          - cell [ref=e3551]:
+                            - switch [checked] [ref=e3552] [cursor=pointer]
+                          - cell "edit delete" [ref=e3555]:
+                            - generic [ref=e3556]:
+                              - button "edit" [ref=e3558] [cursor=pointer]:
+                                - img "edit" [ref=e3560]:
+                                  - img [ref=e3561]
+                              - button "delete" [ref=e3564] [cursor=pointer]:
+                                - img "delete" [ref=e3566]:
+                                  - img [ref=e3567]
+                        - row "展开行 failing inventory-instance-03-354 503 0ms 709 0/709 10s / 1500ms 2026/6/12 20:58:46 edit delete" [ref=e3569]:
+                          - cell "展开行" [ref=e3570]:
+                            - button "展开行" [ref=e3571] [cursor=pointer]
+                          - cell "failing" [ref=e3572]:
+                            - generic [ref=e3573]: failing
+                          - cell "inventory-instance-03-354" [ref=e3574]
+                          - cell "503" [ref=e3575]
+                          - cell "0ms" [ref=e3576]
+                          - cell "709" [ref=e3577]
+                          - cell "0/709" [ref=e3578]
+                          - cell "10s / 1500ms" [ref=e3579]
+                          - cell "2026/6/12 20:58:46" [ref=e3580]
+                          - cell [ref=e3581]:
+                            - switch [checked] [ref=e3582] [cursor=pointer]
+                          - cell "edit delete" [ref=e3585]:
+                            - generic [ref=e3586]:
+                              - button "edit" [ref=e3588] [cursor=pointer]:
+                                - img "edit" [ref=e3590]:
+                                  - img [ref=e3591]
+                              - button "delete" [ref=e3594] [cursor=pointer]:
+                                - img "delete" [ref=e3596]:
+                                  - img [ref=e3597]
+                        - row "展开行 failing inventory-instance-03-354 503 3ms 709 0/709 10s / 1500ms 2026/6/12 20:58:42 edit delete" [ref=e3599]:
+                          - cell "展开行" [ref=e3600]:
+                            - button "展开行" [ref=e3601] [cursor=pointer]
+                          - cell "failing" [ref=e3602]:
+                            - generic [ref=e3603]: failing
+                          - cell "inventory-instance-03-354" [ref=e3604]
+                          - cell "503" [ref=e3605]
+                          - cell "3ms" [ref=e3606]
+                          - cell "709" [ref=e3607]
+                          - cell "0/709" [ref=e3608]
+                          - cell "10s / 1500ms" [ref=e3609]
+                          - cell "2026/6/12 20:58:42" [ref=e3610]
+                          - cell [ref=e3611]:
+                            - switch [checked] [ref=e3612] [cursor=pointer]
+                          - cell "edit delete" [ref=e3615]:
+                            - generic [ref=e3616]:
+                              - button "edit" [ref=e3618] [cursor=pointer]:
+                                - img "edit" [ref=e3620]:
+                                  - img [ref=e3621]
+                              - button "delete" [ref=e3624] [cursor=pointer]:
+                                - img "delete" [ref=e3626]:
+                                  - img [ref=e3627]
+                        - row "展开行 failing inventory-instance-03-354 503 0ms 709 0/709 10s / 1500ms 2026/6/12 20:58:46 edit delete" [ref=e3629]:
+                          - cell "展开行" [ref=e3630]:
+                            - button "展开行" [ref=e3631] [cursor=pointer]
+                          - cell "failing" [ref=e3632]:
+                            - generic [ref=e3633]: failing
+                          - cell "inventory-instance-03-354" [ref=e3634]
+                          - cell "503" [ref=e3635]
+                          - cell "0ms" [ref=e3636]
+                          - cell "709" [ref=e3637]
+                          - cell "0/709" [ref=e3638]
+                          - cell "10s / 1500ms" [ref=e3639]
+                          - cell "2026/6/12 20:58:46" [ref=e3640]
+                          - cell [ref=e3641]:
+                            - switch [checked] [ref=e3642] [cursor=pointer]
+                          - cell "edit delete" [ref=e3645]:
+                            - generic [ref=e3646]:
+                              - button "edit" [ref=e3648] [cursor=pointer]:
+                                - img "edit" [ref=e3650]:
+                                  - img [ref=e3651]
+                              - button "delete" [ref=e3654] [cursor=pointer]:
+                                - img "delete" [ref=e3656]:
+                                  - img [ref=e3657]
+                        - row "展开行 failing inventory-instance-03-378 503 12ms 709 0/709 10s / 1500ms 2026/6/12 20:58:46 edit delete" [ref=e3659]:
+                          - cell "展开行" [ref=e3660]:
+                            - button "展开行" [ref=e3661] [cursor=pointer]
+                          - cell "failing" [ref=e3662]:
+                            - generic [ref=e3663]: failing
+                          - cell "inventory-instance-03-378" [ref=e3664]
+                          - cell "503" [ref=e3665]
+                          - cell "12ms" [ref=e3666]
+                          - cell "709" [ref=e3667]
+                          - cell "0/709" [ref=e3668]
+                          - cell "10s / 1500ms" [ref=e3669]
+                          - cell "2026/6/12 20:58:46" [ref=e3670]
+                          - cell [ref=e3671]:
+                            - switch [checked] [ref=e3672] [cursor=pointer]
+                          - cell "edit delete" [ref=e3675]:
+                            - generic [ref=e3676]:
+                              - button "edit" [ref=e3678] [cursor=pointer]:
+                                - img "edit" [ref=e3680]:
+                                  - img [ref=e3681]
+                              - button "delete" [ref=e3684] [cursor=pointer]:
+                                - img "delete" [ref=e3686]:
+                                  - img [ref=e3687]
+                        - row "展开行 failing inventory-instance-03-378 503 13ms 709 0/709 10s / 1500ms 2026/6/12 20:58:46 edit delete" [ref=e3689]:
+                          - cell "展开行" [ref=e3690]:
+                            - button "展开行" [ref=e3691] [cursor=pointer]
+                          - cell "failing" [ref=e3692]:
+                            - generic [ref=e3693]: failing
+                          - cell "inventory-instance-03-378" [ref=e3694]
+                          - cell "503" [ref=e3695]
+                          - cell "13ms" [ref=e3696]
+                          - cell "709" [ref=e3697]
+                          - cell "0/709" [ref=e3698]
+                          - cell "10s / 1500ms" [ref=e3699]
+                          - cell "2026/6/12 20:58:46" [ref=e3700]
+                          - cell [ref=e3701]:
+                            - switch [checked] [ref=e3702] [cursor=pointer]
+                          - cell "edit delete" [ref=e3705]:
+                            - generic [ref=e3706]:
+                              - button "edit" [ref=e3708] [cursor=pointer]:
+                                - img "edit" [ref=e3710]:
+                                  - img [ref=e3711]
+                              - button "delete" [ref=e3714] [cursor=pointer]:
+                                - img "delete" [ref=e3716]:
+                                  - img [ref=e3717]
+                        - row "展开行 failing inventory-instance-03-378 503 0ms 708 0/708 10s / 1500ms 2026/6/12 20:58:40 edit delete" [ref=e3719]:
+                          - cell "展开行" [ref=e3720]:
+                            - button "展开行" [ref=e3721] [cursor=pointer]
+                          - cell "failing" [ref=e3722]:
+                            - generic [ref=e3723]: failing
+                          - cell "inventory-instance-03-378" [ref=e3724]
+                          - cell "503" [ref=e3725]
+                          - cell "0ms" [ref=e3726]
+                          - cell "708" [ref=e3727]
+                          - cell "0/708" [ref=e3728]
+                          - cell "10s / 1500ms" [ref=e3729]
+                          - cell "2026/6/12 20:58:40" [ref=e3730]
+                          - cell [ref=e3731]:
+                            - switch [checked] [ref=e3732] [cursor=pointer]
+                          - cell "edit delete" [ref=e3735]:
+                            - generic [ref=e3736]:
+                              - button "edit" [ref=e3738] [cursor=pointer]:
+                                - img "edit" [ref=e3740]:
+                                  - img [ref=e3741]
+                              - button "delete" [ref=e3744] [cursor=pointer]:
+                                - img "delete" [ref=e3746]:
+                                  - img [ref=e3747]
+                  - list [ref=e3749]:
+                    - listitem "上一页" [ref=e3750]:
+                      - button "left" [disabled] [ref=e3751]:
+                        - img "left" [ref=e3752]:
+                          - img [ref=e3753]
+                    - listitem "1" [ref=e3755] [cursor=pointer]:
+                      - generic [ref=e3756]: "1"
+                    - listitem "2" [ref=e3757] [cursor=pointer]:
+                      - generic [ref=e3758]: "2"
+                    - listitem "3" [ref=e3759] [cursor=pointer]:
+                      - generic [ref=e3760]: "3"
+                    - listitem "4" [ref=e3761] [cursor=pointer]:
+                      - generic [ref=e3762]: "4"
+                    - listitem "5" [ref=e3763] [cursor=pointer]:
+                      - generic [ref=e3764]: "5"
+                    - listitem "向后 5 页" [ref=e3765] [cursor=pointer]:
+                      - generic [ref=e3767]:
+                        - img "double-right" [ref=e3768]:
+                          - img [ref=e3769]
+                        - generic [ref=e3771]: •••
+                    - listitem "13" [ref=e3772] [cursor=pointer]:
+                      - generic [ref=e3773]: "13"
+                    - listitem "下一页" [ref=e3774] [cursor=pointer]:
+                      - button "right" [ref=e3775]:
+                        - img "right" [ref=e3776]:
+                          - img [ref=e3777]
+                    - listitem [ref=e3779]:
+                      - generic [ref=e3780]:
+                        - generic "50 条/页" [ref=e3781]:
+                          - text: 50 条/页
+                          - combobox "页码" [ref=e3782]
+                        - img "down" [ref=e3784]:
+                          - img [ref=e3785]
+              - generic [ref=e2124]:
+                - generic [ref=e2127]: 实例详情
+                - generic [ref=e3787]:
+                  - generic [ref=e3789]:
+                    - generic [ref=e3790]:
+                      - heading "inventory-instance-01-136" [level=5] [ref=e3791]
+                      - text: http://localhost:9000/mock/inventory/instance-01/ok?batch=control-runtime-3m-20260608-232610&start_unix=1780932370&slot=136
+                    - generic [ref=e3792]: healthy
+                  - generic [ref=e3794]:
+                    - generic [ref=e3796]:
+                      - generic [ref=e3798]: 最近延迟
+                      - generic [ref=e3799]:
+                        - generic [ref=e3800]: "4"
+                        - generic [ref=e3801]: ms
+                    - generic [ref=e3803]:
+                      - generic [ref=e3805]: 状态码
+                      - generic [ref=e3807]: "200"
+                    - generic [ref=e3809]:
+                      - generic [ref=e3811]: 成功/失败
+                      - generic [ref=e3813]: 705/4
+                    - generic [ref=e3815]:
+                      - generic [ref=e3817]: 探测周期
+                      - generic [ref=e3818]:
+                        - generic [ref=e3819]: "10"
+                        - generic [ref=e3820]: s
+                  - generic [ref=e3826]: 最近探测：2026/6/12 20:58:46
+  - alert [ref=e3827]:
+    - generic [ref=e3828]:
+      - img "close-circle" [ref=e3830]:
+        - img [ref=e3831]
+      - generic [ref=e3833]:
+        - generic [ref=e3834]: "warning: payment"
+        - generic [ref=e3835]: aggregated warning high_latency affected 165 targets in scope payment
+    - button "Close" [ref=e3836]:
+      - img "Close" [ref=e3837]:
+        - img [ref=e3838]

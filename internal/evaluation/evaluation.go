@@ -384,7 +384,15 @@ func (r *Repository) LoadBatch(ctx context.Context, since *time.Time, batchID st
 }
 
 func (r *Repository) loadTargets(ctx context.Context) ([]model.Target, error) {
-	rows, err := r.db.QueryContext(ctx, `SELECT id, name, url, method, timeout_ms, interval_sec, enabled, created_at FROM targets ORDER BY id`)
+	hasJob, err := r.columnExists(ctx, "targets", "job")
+	if err != nil {
+		return nil, err
+	}
+	query := `SELECT id, name, url, method, timeout_ms, interval_sec, enabled, created_at FROM targets ORDER BY id`
+	if hasJob {
+		query = `SELECT id, job, name, url, method, timeout_ms, interval_sec, enabled, created_at FROM targets ORDER BY job, id`
+	}
+	rows, err := r.db.QueryContext(ctx, query)
 	if err != nil {
 		return nil, err
 	}
@@ -393,16 +401,30 @@ func (r *Repository) loadTargets(ctx context.Context) ([]model.Target, error) {
 	var targets []model.Target
 	for rows.Next() {
 		var t model.Target
-		if err := rows.Scan(&t.ID, &t.Name, &t.URL, &t.Method, &t.TimeoutMS, &t.IntervalSec, &t.Enabled, &t.CreatedAt); err != nil {
-			return nil, err
+		if hasJob {
+			if err := rows.Scan(&t.ID, &t.Job, &t.Name, &t.URL, &t.Method, &t.TimeoutMS, &t.IntervalSec, &t.Enabled, &t.CreatedAt); err != nil {
+				return nil, err
+			}
+		} else {
+			if err := rows.Scan(&t.ID, &t.Name, &t.URL, &t.Method, &t.TimeoutMS, &t.IntervalSec, &t.Enabled, &t.CreatedAt); err != nil {
+				return nil, err
+			}
 		}
+		t.Job = normalizeJob(t.Job)
 		targets = append(targets, t)
 	}
 	return targets, rows.Err()
 }
 
 func (r *Repository) loadResults(ctx context.Context, since *time.Time) ([]model.ProbeResult, error) {
+	hasJob, err := r.columnExists(ctx, "probe_results", "target_job")
+	if err != nil {
+		return nil, err
+	}
 	query := `SELECT target_id, target_name, url, success, status_code, latency_ms, error_msg, checked_at FROM probe_results`
+	if hasJob {
+		query = `SELECT target_id, target_job, target_name, url, success, status_code, latency_ms, error_msg, checked_at FROM probe_results`
+	}
 	args := []any{}
 	if since != nil {
 		query += ` WHERE checked_at >= ?`
@@ -419,16 +441,30 @@ func (r *Repository) loadResults(ctx context.Context, since *time.Time) ([]model
 	var results []model.ProbeResult
 	for rows.Next() {
 		var p model.ProbeResult
-		if err := rows.Scan(&p.TargetID, &p.TargetName, &p.URL, &p.Success, &p.StatusCode, &p.LatencyMS, &p.ErrorMsg, &p.CheckedAt); err != nil {
-			return nil, err
+		if hasJob {
+			if err := rows.Scan(&p.TargetID, &p.TargetJob, &p.TargetName, &p.URL, &p.Success, &p.StatusCode, &p.LatencyMS, &p.ErrorMsg, &p.CheckedAt); err != nil {
+				return nil, err
+			}
+		} else {
+			if err := rows.Scan(&p.TargetID, &p.TargetName, &p.URL, &p.Success, &p.StatusCode, &p.LatencyMS, &p.ErrorMsg, &p.CheckedAt); err != nil {
+				return nil, err
+			}
 		}
+		p.TargetJob = normalizeJob(p.TargetJob)
 		results = append(results, p)
 	}
 	return results, rows.Err()
 }
 
 func (r *Repository) loadAlerts(ctx context.Context, since *time.Time) ([]model.Alert, error) {
+	hasJob, err := r.columnExists(ctx, "alerts", "target_job")
+	if err != nil {
+		return nil, err
+	}
 	query := `SELECT id, target_id, target_name, rule_name, level, message, created_at FROM alerts`
+	if hasJob {
+		query = `SELECT id, target_id, target_job, target_name, rule_name, level, message, created_at FROM alerts`
+	}
 	args := []any{}
 	if since != nil {
 		query += ` WHERE created_at >= ?`
@@ -445,9 +481,16 @@ func (r *Repository) loadAlerts(ctx context.Context, since *time.Time) ([]model.
 	var alerts []model.Alert
 	for rows.Next() {
 		var a model.Alert
-		if err := rows.Scan(&a.ID, &a.TargetID, &a.TargetName, &a.RuleName, &a.Level, &a.Message, &a.CreatedAt); err != nil {
-			return nil, err
+		if hasJob {
+			if err := rows.Scan(&a.ID, &a.TargetID, &a.TargetJob, &a.TargetName, &a.RuleName, &a.Level, &a.Message, &a.CreatedAt); err != nil {
+				return nil, err
+			}
+		} else {
+			if err := rows.Scan(&a.ID, &a.TargetID, &a.TargetName, &a.RuleName, &a.Level, &a.Message, &a.CreatedAt); err != nil {
+				return nil, err
+			}
 		}
+		a.TargetJob = normalizeJob(a.TargetJob)
 		alerts = append(alerts, a)
 	}
 	return alerts, rows.Err()
@@ -976,6 +1019,9 @@ func filterAlertEventsByScenario(events []model.AlertEvent, mappings map[int64]S
 	scopes := map[string]bool{}
 	for _, scenario := range mappings {
 		scopes[scenario.Name] = true
+		if idx := strings.Index(scenario.Name, "-"); idx > 0 {
+			scopes[scenario.Name[:idx]] = true
+		}
 	}
 	filtered := make([]model.AlertEvent, 0, len(events))
 	for _, event := range events {
@@ -996,6 +1042,25 @@ func nullableTime(t *time.Time) any {
 func isMissingTable(err error) bool {
 	msg := strings.ToLower(err.Error())
 	return strings.Contains(msg, "doesn't exist") || strings.Contains(msg, "1146")
+}
+
+func (r *Repository) columnExists(ctx context.Context, tableName string, columnName string) (bool, error) {
+	var count int
+	err := r.db.QueryRowContext(ctx,
+		`SELECT COUNT(1)
+		FROM INFORMATION_SCHEMA.COLUMNS
+		WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?`,
+		tableName, columnName,
+	).Scan(&count)
+	return count > 0, err
+}
+
+func normalizeJob(job string) string {
+	job = strings.TrimSpace(job)
+	if job == "" {
+		return "default"
+	}
+	return job
 }
 
 func scenarioForTarget(t model.Target, endpoint string, mappings map[int64]ScenarioDefinition) ScenarioDefinition {

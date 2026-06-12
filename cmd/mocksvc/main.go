@@ -9,6 +9,7 @@ import (
 	"log"
 	"math/rand"
 	"net/http"
+	"net/http/cookiejar"
 	"os"
 	"strconv"
 	"strings"
@@ -22,6 +23,7 @@ import (
 )
 
 type targetRequest struct {
+	Job         string `json:"job"`
 	Name        string `json:"name"`
 	URL         string `json:"url"`
 	Method      string `json:"method"`
@@ -38,26 +40,46 @@ func main() {
 	addr := flag.String("addr", ":9000", "mock service listen address")
 	admin := flag.String("admin", "http://localhost:8080", "gowatch admin API base URL")
 	baseURL := flag.String("base-url", "http://localhost:9000", "mock service base URL used by seed mode")
-	count := flag.Int("count", 1000, "number of targets to seed")
+	profile := flag.String("profile", "standard", "seed profile: demo, standard, or stress")
+	count := flag.Int("count", 500, "number of targets to seed; overrides profile default when explicitly set")
 	interval := flag.Int("interval", 5, "target interval seconds")
 	configPath := flag.String("config", "config.json", "path to gowatch config json")
 	mysqlDSN := flag.String("mysql-dsn", "", "mysql dsn used to persist target-scenario mapping; defaults to config mysql_dsn")
+	adminUser := flag.String("admin-user", "", "gowatch admin username used by seed mode; defaults to config auth.admin_username")
+	adminPassword := flag.String("admin-password", "", "gowatch admin password used by seed mode when auth is enabled")
 	batchID := flag.String("batch", "", "seed batch id; generated when empty")
 	flag.Parse()
+	countWasSet := false
+	flag.Visit(func(f *flag.Flag) {
+		if f.Name == "count" {
+			countWasSet = true
+		}
+	})
 
 	switch *mode {
 	case "server":
 		runServer(*addr)
 	case "seed":
+		seedCount, err := seedCountForProfile(*profile)
+		if err != nil {
+			log.Fatal(err)
+		}
+		if !countWasSet {
+			*count = seedCount
+		}
 		dsn := strings.TrimSpace(*mysqlDSN)
+		user := strings.TrimSpace(*adminUser)
 		if dsn == "" {
 			cfg, err := config.Load(*configPath)
 			if err != nil {
 				log.Fatalf("load config: %v", err)
 			}
 			dsn = cfg.MySQLDSN
+			if user == "" {
+				user = cfg.Auth.AdminUsername
+			}
 		}
-		if err := seedTargets(*admin, *baseURL, *count, *interval, dsn, *batchID); err != nil {
+		if err := seedTargets(*admin, *baseURL, *count, *interval, dsn, *batchID, user, *adminPassword); err != nil {
 			log.Fatalf("seed targets: %v", err)
 		}
 	default:
@@ -143,6 +165,9 @@ func runServer(addr string) {
 		}
 		writeText(w, http.StatusOK, "minor flaky ok")
 	})
+	mux.HandleFunc("/mock/", func(w http.ResponseWriter, r *http.Request) {
+		handleMockProfile(w, r, serverStartedAt)
+	})
 
 	server := &http.Server{
 		Addr:              addr,
@@ -152,6 +177,93 @@ func runServer(addr string) {
 	log.Printf("mock service listening on %s", addr)
 	if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 		log.Fatal(err)
+	}
+}
+
+func seedCountForProfile(profile string) (int, error) {
+	switch strings.ToLower(strings.TrimSpace(profile)) {
+	case "", "standard":
+		return 500, nil
+	case "demo":
+		return 100, nil
+	case "stress":
+		return 3000, nil
+	default:
+		return 0, fmt.Errorf("unknown seed profile %q, want demo, standard, or stress", profile)
+	}
+}
+
+func handleMockProfile(w http.ResponseWriter, r *http.Request, serverStartedAt time.Time) {
+	parts := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
+	if len(parts) < 4 {
+		writeText(w, http.StatusNotFound, "mock path must be /mock/{job}/{instance}/{profile}")
+		return
+	}
+	profile := parts[len(parts)-1]
+	switch profile {
+	case "ok":
+		writeText(w, http.StatusOK, "ok")
+	case "random-500":
+		if rand.Intn(100) < 30 {
+			writeText(w, http.StatusInternalServerError, "random failure")
+			return
+		}
+		writeText(w, http.StatusOK, "ok")
+	case "slow":
+		time.Sleep(time.Duration(400+rand.Intn(1400)) * time.Millisecond)
+		writeText(w, http.StatusOK, "slow ok")
+	case "timeout":
+		time.Sleep(5 * time.Second)
+		writeText(w, http.StatusOK, "late ok")
+	case "flaky":
+		n := atomic.AddUint64(&flakyCount, 1)
+		if n%4 == 0 || n%5 == 0 {
+			writeText(w, http.StatusServiceUnavailable, "flaky failure")
+			return
+		}
+		writeText(w, http.StatusOK, "flaky ok")
+	case "always-500":
+		writeText(w, http.StatusInternalServerError, "always failure")
+	case "latency-jitter":
+		time.Sleep(time.Duration(200+rand.Intn(1800)) * time.Millisecond)
+		writeText(w, http.StatusOK, "jitter ok")
+	case "recovering":
+		if beforeRecovery(r, serverStartedAt, 7*time.Minute) {
+			writeText(w, http.StatusInternalServerError, "recovering failure")
+			return
+		}
+		writeText(w, http.StatusOK, "recovered ok")
+	case "offline-online":
+		if beforeRecovery(r, serverStartedAt, 5*time.Minute) {
+			writeText(w, http.StatusServiceUnavailable, "service offline")
+			return
+		}
+		writeText(w, http.StatusOK, "service online")
+	case "dependency-failure":
+		writeText(w, http.StatusBadGateway, "downstream dependency failed")
+	case "alert-storm":
+		writeText(w, http.StatusServiceUnavailable, "storm failure")
+	case "db-pressure":
+		time.Sleep(time.Duration(20+rand.Intn(80)) * time.Millisecond)
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write(bytes.Repeat([]byte("x"), 4096))
+	case "borderline-slow":
+		delay := 450 + rand.Intn(180)
+		if rand.Intn(100) < 5 {
+			delay = 760 + rand.Intn(90)
+		}
+		time.Sleep(time.Duration(delay) * time.Millisecond)
+		writeText(w, http.StatusOK, "borderline slow ok")
+	case "minor-flaky":
+		n := incrementMinorFlaky(r)
+		if n%20 == 0 {
+			writeText(w, http.StatusInternalServerError, "minor transient failure")
+			return
+		}
+		writeText(w, http.StatusOK, "minor flaky ok")
+	default:
+		writeText(w, http.StatusNotFound, "unknown mock profile")
 	}
 }
 
@@ -171,7 +283,13 @@ type scenarioSeedSpec struct {
 	NegativeSample      bool
 }
 
-func seedTargets(adminURL, baseURL string, count int, interval int, dsn string, batchID string) error {
+type enterpriseInstanceSpec struct {
+	Job      string
+	Instance string
+	Scenario scenarioSeedSpec
+}
+
+func seedTargets(adminURL, baseURL string, count int, interval int, dsn string, batchID string, adminUser string, adminPassword string) error {
 	if count <= 0 {
 		return fmt.Errorf("count must be positive")
 	}
@@ -194,9 +312,14 @@ func seedTargets(adminURL, baseURL string, count int, interval int, dsn string, 
 	}
 
 	startAt := time.Now()
-	specs := enterpriseScenarioSpecs()
+	instances := enterpriseInstanceSpecs(interval)
 	scenarioIDs := map[string]int64{}
-	for _, spec := range specs {
+	for _, inst := range instances {
+		spec := inst.Scenario
+		scenarioName := scenarioNameForInstance(inst)
+		if _, ok := scenarioIDs[scenarioName]; ok {
+			continue
+		}
 		var faultAt *time.Time
 		var recoveryAt *time.Time
 		if spec.FaultOffset >= 0 {
@@ -209,8 +332,8 @@ func seedTargets(adminURL, baseURL string, count int, interval int, dsn string, 
 		}
 		id, err := repo.UpsertScenario(ctx, evaluation.ScenarioDefinition{
 			BatchID:             batchID,
-			Name:                spec.Name,
-			Description:         spec.Description,
+			Name:                scenarioName,
+			Description:         fmt.Sprintf("job=%s instance fault profile: %s", inst.Job, spec.Description),
 			ExpectedSuccessRate: spec.ExpectedSuccessRate,
 			LatencyMinMS:        spec.LatencyMinMS,
 			LatencyMaxMS:        spec.LatencyMaxMS,
@@ -220,17 +343,32 @@ func seedTargets(adminURL, baseURL string, count int, interval int, dsn string, 
 			NegativeSample:      spec.NegativeSample,
 		})
 		if err != nil {
-			return fmt.Errorf("save scenario %s: %w", spec.Name, err)
+			return fmt.Errorf("save scenario %s: %w", scenarioName, err)
 		}
-		scenarioIDs[spec.Name] = id
+		scenarioIDs[scenarioName] = id
 	}
 
-	client := &http.Client{Timeout: 5 * time.Second}
+	jar, err := cookiejar.New(nil)
+	if err != nil {
+		return fmt.Errorf("create cookie jar: %w", err)
+	}
+	client := &http.Client{Timeout: 5 * time.Second, Jar: jar}
+	csrfToken := ""
+	if strings.TrimSpace(adminPassword) != "" {
+		token, err := loginAdmin(client, adminURL, adminUser, adminPassword)
+		if err != nil {
+			return err
+		}
+		csrfToken = token
+	}
 	for i := 0; i < count; i++ {
-		spec := pickScenario(specs, i)
+		inst := instances[i%len(instances)]
+		spec := inst.Scenario
+		scenarioName := scenarioNameForInstance(inst)
 		req := targetRequest{
-			Name:        fmt.Sprintf("mock-%s-%d", spec.Name, i+1),
-			URL:         buildScenarioURLForTarget(baseURL, spec.Path, batchID, startAt, i+1),
+			Job:         inst.Job,
+			Name:        fmt.Sprintf("%s-%s-%03d", inst.Job, inst.Instance, i+1),
+			URL:         buildEnterpriseURLForTarget(baseURL, inst, batchID, startAt, i+1),
 			Method:      http.MethodGet,
 			TimeoutMS:   timeoutForSpec(spec),
 			IntervalSec: intervalForSpec(spec, interval),
@@ -241,7 +379,15 @@ func seedTargets(adminURL, baseURL string, count int, interval int, dsn string, 
 			return err
 		}
 
-		resp, err := client.Post(adminURL+"/api/targets", "application/json", bytes.NewReader(body))
+		httpReq, err := http.NewRequest(http.MethodPost, strings.TrimRight(adminURL, "/")+"/api/targets", bytes.NewReader(body))
+		if err != nil {
+			return err
+		}
+		httpReq.Header.Set("Content-Type", "application/json")
+		if csrfToken != "" {
+			httpReq.Header.Set("X-CSRF-Token", csrfToken)
+		}
+		resp, err := client.Do(httpReq)
 		if err != nil {
 			return err
 		}
@@ -257,13 +403,41 @@ func seedTargets(adminURL, baseURL string, count int, interval int, dsn string, 
 			return fmt.Errorf("decode created target %s: %w", req.Name, err)
 		}
 		_ = resp.Body.Close()
-		if err := repo.SaveTargetScenario(ctx, created.ID, scenarioIDs[spec.Name], batchID, baseURL); err != nil {
-			return fmt.Errorf("save target scenario target_id=%d scenario=%s: %w", created.ID, spec.Name, err)
+		if err := repo.SaveTargetScenario(ctx, created.ID, scenarioIDs[scenarioName], batchID, baseURL); err != nil {
+			return fmt.Errorf("save target scenario target_id=%d scenario=%s: %w", created.ID, scenarioName, err)
 		}
-		fmt.Fprintf(os.Stdout, "created target %d/%d batch=%s scenario=%s target_id=%d %s\n", i+1, count, batchID, spec.Name, created.ID, req.URL)
+		fmt.Fprintf(os.Stdout, "created target %d/%d batch=%s job=%s scenario=%s target_id=%d %s\n", i+1, count, batchID, inst.Job, scenarioName, created.ID, req.URL)
 	}
-	fmt.Fprintf(os.Stdout, "seed complete batch=%s targets=%d scenarios=%d\n", batchID, count, len(specs))
+	fmt.Fprintf(os.Stdout, "seed complete batch=%s targets=%d scenarios=%d jobs=%d\n", batchID, count, len(scenarioIDs), countJobs(instances))
 	return nil
+}
+
+func loginAdmin(client *http.Client, adminURL string, username string, password string) (string, error) {
+	if strings.TrimSpace(username) == "" {
+		return "", fmt.Errorf("admin username is required when admin password is set")
+	}
+	body, err := json.Marshal(map[string]string{"username": username, "password": password})
+	if err != nil {
+		return "", err
+	}
+	resp, err := client.Post(strings.TrimRight(adminURL, "/")+"/api/auth/login", "application/json", bytes.NewReader(body))
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode > 299 {
+		return "", fmt.Errorf("admin login returned status %s", resp.Status)
+	}
+	var out struct {
+		CSRFToken string `json:"csrf_token"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		return "", fmt.Errorf("decode login response: %w", err)
+	}
+	if out.CSRFToken == "" {
+		return "", fmt.Errorf("login response did not include csrf token")
+	}
+	return out.CSRFToken, nil
 }
 
 func timeoutForPath(path string) int {
@@ -293,6 +467,73 @@ func enterpriseScenarioSpecs() []scenarioSeedSpec {
 		{Name: "borderline-slow", Path: "/borderline-slow", Description: "latency near threshold but average should stay below alert threshold", Weight: 80, TimeoutMS: 10000, IntervalSec: 30, ExpectedSuccessRate: 100, LatencyMinMS: 450, LatencyMaxMS: 850, FaultOffset: -1, NegativeSample: true},
 		{Name: "minor-flaky", Path: "/minor-flaky", Description: "minor transient failures below failure-rate threshold", Weight: 80, TimeoutMS: 10000, IntervalSec: 30, ExpectedSuccessRate: 95, LatencyMinMS: 0, LatencyMaxMS: 50, FaultOffset: -1, NegativeSample: true},
 	}
+}
+
+func enterpriseInstanceSpecs(defaultInterval int) []enterpriseInstanceSpec {
+	specs := map[string]scenarioSeedSpec{}
+	for _, spec := range enterpriseScenarioSpecs() {
+		specs[spec.Name] = spec
+	}
+
+	type jobTopology struct {
+		job         string
+		intervalSec int
+		timeoutMS   int
+		profiles    []string
+	}
+	topology := []jobTopology{
+		{job: "payment", intervalSec: defaultInterval, timeoutMS: 2500, profiles: []string{"ok", "slow", "always-500", "dependency-failure", "latency-jitter"}},
+		{job: "mysql", intervalSec: 10, timeoutMS: 2500, profiles: []string{"ok", "slow", "timeout", "db-pressure", "borderline-slow"}},
+		{job: "order", intervalSec: defaultInterval, timeoutMS: 1500, profiles: []string{"ok", "random-500", "recovering", "minor-flaky", "dependency-failure"}},
+		{job: "inventory", intervalSec: 10, timeoutMS: 1500, profiles: []string{"ok", "offline-online", "alert-storm", "random-500", "minor-flaky"}},
+		{job: "user", intervalSec: 15, timeoutMS: 2500, profiles: []string{"ok", "random-500", "slow", "borderline-slow"}},
+	}
+
+	instances := make([]enterpriseInstanceSpec, 0)
+	for _, job := range topology {
+		intervalSec := job.intervalSec
+		if intervalSec <= 0 {
+			intervalSec = 5
+		}
+		for i, profile := range job.profiles {
+			spec, ok := specs[profile]
+			if !ok {
+				continue
+			}
+			spec.IntervalSec = intervalSec
+			spec.TimeoutMS = job.timeoutMS
+			instances = append(instances, enterpriseInstanceSpec{
+				Job:      job.job,
+				Instance: fmt.Sprintf("instance-%02d", i+1),
+				Scenario: spec,
+			})
+		}
+	}
+	return instances
+}
+
+func scenarioNameForInstance(inst enterpriseInstanceSpec) string {
+	return inst.Job + "-" + inst.Scenario.Name
+}
+
+func buildEnterpriseURLForTarget(baseURL string, inst enterpriseInstanceSpec, batchID string, startAt time.Time, index int) string {
+	return fmt.Sprintf("%s/mock/%s/%s/%s?batch=%s&start_unix=%d&slot=%d",
+		strings.TrimRight(baseURL, "/"),
+		inst.Job,
+		inst.Instance,
+		inst.Scenario.Name,
+		batchID,
+		startAt.Unix(),
+		index,
+	)
+}
+
+func countJobs(instances []enterpriseInstanceSpec) int {
+	jobs := map[string]bool{}
+	for _, inst := range instances {
+		jobs[inst.Job] = true
+	}
+	return len(jobs)
 }
 
 func pickScenario(specs []scenarioSeedSpec, index int) scenarioSeedSpec {
@@ -347,6 +588,10 @@ func incrementMinorFlaky(r *http.Request) uint64 {
 	if key == "" {
 		key = r.RemoteAddr
 	}
+	if batch := r.URL.Query().Get("batch"); batch != "" {
+		key = batch + ":" + key
+	}
+	key = strings.Trim(r.URL.Path, "/") + ":" + key
 	value, _ := minorFlakyCounts.LoadOrStore(key, new(uint64))
 	counter := value.(*uint64)
 	return atomic.AddUint64(counter, 1)

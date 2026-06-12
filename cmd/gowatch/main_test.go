@@ -43,8 +43,9 @@ func TestWriteResultsFlushesWhenBatchFull(t *testing.T) {
 	results := make(chan model.ProbeResult, 10)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
+	counters := &metrics.Counters{}
 
-	go writeResults(ctx, store, results, 0, 3, time.Hour, &metrics.Counters{})
+	go writeResults(ctx, store, results, 0, 3, time.Hour, counters)
 	for i := 0; i < 3; i++ {
 		results <- model.ProbeResult{TargetID: int64(i + 1), CheckedAt: time.Now()}
 	}
@@ -52,6 +53,10 @@ func TestWriteResultsFlushesWhenBatchFull(t *testing.T) {
 	waitFor(t, func() bool { return store.batchCount() == 1 })
 	if got := store.batchSize(0); got != 3 {
 		t.Fatalf("batch size=%d, want 3", got)
+	}
+	snapshot := counters.Snapshot()
+	if snapshot.ResultBatchFlushes != 1 || snapshot.ResultBatchRows != 3 {
+		t.Fatalf("result batch metrics flushes=%d rows=%d, want 1/3", snapshot.ResultBatchFlushes, snapshot.ResultBatchRows)
 	}
 }
 

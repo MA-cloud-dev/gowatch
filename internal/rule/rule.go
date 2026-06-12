@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"sort"
+	"strings"
 	"time"
 
 	"gowatch/internal/metrics"
@@ -151,6 +152,7 @@ func Evaluate(results []model.ProbeResult, now time.Time, cfg Config) []model.Al
 		}
 
 		targetName := rows[len(rows)-1].TargetName
+		targetJob := normalizeJob(rows[len(rows)-1].TargetJob)
 		minSamples := effectiveMinSamples(rows, cfg)
 		if len(rows) < minSamples {
 			continue
@@ -168,6 +170,7 @@ func Evaluate(results []model.ProbeResult, now time.Time, cfg Config) []model.Al
 		if failureRate >= cfg.FailureRateThreshold && failureBadWindows >= cfg.RequiredBadWindows {
 			alerts = append(alerts, model.Alert{
 				TargetID:   targetID,
+				TargetJob:  targetJob,
 				TargetName: targetName,
 				RuleName:   RuleFailureRate,
 				Level:      "warning",
@@ -187,6 +190,7 @@ func Evaluate(results []model.ProbeResult, now time.Time, cfg Config) []model.Al
 		if consecutive >= cfg.ConsecutiveFailures {
 			alerts = append(alerts, model.Alert{
 				TargetID:   targetID,
+				TargetJob:  targetJob,
 				TargetName: targetName,
 				RuleName:   RuleConsecutiveFailure,
 				Level:      "critical",
@@ -200,6 +204,7 @@ func Evaluate(results []model.ProbeResult, now time.Time, cfg Config) []model.Al
 		if hasSuccessLatency && avgSuccessLatency >= cfg.LatencyThresholdMillis && latencyBadWindows >= cfg.RequiredBadWindows {
 			alerts = append(alerts, model.Alert{
 				TargetID:   targetID,
+				TargetJob:  targetJob,
 				TargetName: targetName,
 				RuleName:   RuleHighLatency,
 				Level:      "warning",
@@ -211,6 +216,14 @@ func Evaluate(results []model.ProbeResult, now time.Time, cfg Config) []model.Al
 	}
 
 	return alerts
+}
+
+func normalizeJob(job string) string {
+	job = strings.TrimSpace(job)
+	if job == "" {
+		return "default"
+	}
+	return job
 }
 
 func averageSuccessLatency(rows []model.ProbeResult) (int64, bool) {

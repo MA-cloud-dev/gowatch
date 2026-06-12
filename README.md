@@ -3,10 +3,10 @@
 GoWatch is a small Go + MySQL distributed service monitoring MVP. It implements the core chain:
 
 ```text
-target -> scheduler -> worker -> result -> storage -> rule -> alert
+target -> supervisor -> worker -> result -> storage -> rule -> alert
 ```
 
-The project intentionally avoids mature monitoring frameworks so the core scheduling, concurrent probing, storage, and rule analysis logic stays visible in the codebase.
+The project intentionally avoids mature monitoring frameworks so the core runtime supervision, concurrent probing, storage, and rule analysis logic stays visible in the codebase.
 
 ## Run
 
@@ -16,7 +16,15 @@ The project intentionally avoids mature monitoring frameworks so the core schedu
 CREATE DATABASE gowatch DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
-2. Copy `config.example.json` to `config.json` and update `mysql_dsn`.
+2. Copy `config.example.json` to `config.json`, update `mysql_dsn`, replace the admin password hash, and replace `auth.session_secret`.
+
+Generate a bcrypt password hash:
+
+```bash
+go run ./cmd/gowatch -hash-password your-admin-password
+```
+
+`admin_addr` defaults to `127.0.0.1:8080`. Use a reverse proxy with HTTPS when exposing the console outside the local machine. Set `auth.cookie_secure` to `true` behind HTTPS.
 
 3. Start GoWatch:
 
@@ -30,11 +38,15 @@ go run ./cmd/gowatch -config config.json
 go run ./cmd/mocksvc -mode server -addr :9000
 ```
 
-5. Seed mock targets:
+5. For local mock-service demos, set `"probe_allow_private_targets": true` in your local `config.json`. Keep it `false` in production unless GoWatch is intentionally monitoring private network services.
+
+6. Seed mock targets:
 
 ```bash
-go run ./cmd/mocksvc -mode seed -config config.json -admin http://localhost:8080 -base-url http://localhost:9000 -count 1000 -interval 5
+go run ./cmd/mocksvc -mode seed -config config.json -admin http://127.0.0.1:8080 -base-url http://localhost:9000 -profile standard -interval 5 -admin-user admin -admin-password your-admin-password
 ```
+
+The default seed profile is `standard`, which creates 500 enabled targets. Use `-profile demo` for 100 targets during UI/debug work, or `-profile stress` for 3000 targets during load testing. A manually supplied `-count` overrides the profile default.
 
 Seed mode persists the target-to-scenario mapping in MySQL. Each seed run creates a batch id and writes:
 
@@ -45,27 +57,39 @@ Use `-batch your-batch-id` to set a stable batch id, or omit it to generate one 
 
 ## API
 
+Login first and keep the session cookie. The login response contains the CSRF token required by write APIs:
+
+```bash
+curl -c cookies.txt -X POST http://127.0.0.1:8080/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"admin","password":"your-admin-password"}'
+```
+
 Create a target:
 
 ```bash
-curl -X POST http://localhost:8080/api/targets \
+curl -b cookies.txt -X POST http://127.0.0.1:8080/api/targets \
   -H "Content-Type: application/json" \
+  -H "X-CSRF-Token: <csrf_token_from_login>" \
   -d '{"name":"demo","url":"http://localhost:9000/ok","method":"GET","timeout_ms":1000,"interval_sec":5,"enabled":true}'
 ```
 
 List targets:
 
 ```bash
-curl http://localhost:8080/api/targets
+curl -b cookies.txt http://127.0.0.1:8080/api/targets
 ```
 
 Disable a target:
 
 ```bash
-curl -X PATCH http://localhost:8080/api/targets/1/enabled \
+curl -b cookies.txt -X PATCH http://127.0.0.1:8080/api/targets/1/enabled \
   -H "Content-Type: application/json" \
+  -H "X-CSRF-Token: <csrf_token_from_login>" \
   -d '{"enabled":false}'
 ```
+
+Probe targets are restricted to public HTTP/HTTPS addresses. Loopback, private, link-local, multicast, and unspecified addresses are rejected at probe time, including redirects.
 
 ## Tests
 
@@ -104,3 +128,15 @@ Enterprise scenarios include persistent errors, random errors, timeouts, high la
 - `minor-flaky`: occasional failures stay below the failure-rate threshold and should not alert.
 
 P95 and P99 latency are required in both the overall summary and every scenario row.
+
+## Web UI build
+
+The Go binary embeds `web/dist`. Build the frontend before packaging a release:
+
+```bash
+cd web
+npm install
+npm run build
+```
+
+Commit frontend source changes and make sure the release workflow either commits or generates `web/dist` before `go build`.

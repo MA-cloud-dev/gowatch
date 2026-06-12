@@ -2,6 +2,7 @@ package storage
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"testing"
 	"time"
@@ -26,7 +27,9 @@ func TestIntegrationMySQLStorage(t *testing.T) {
 		t.Fatalf("init schema: %v", err)
 	}
 
+	job := fmt.Sprintf("integration-%d", time.Now().UnixNano())
 	target, err := store.CreateTarget(ctx, model.Target{
+		Job:         job,
 		Name:        "integration-target",
 		URL:         "http://localhost:9000/ok",
 		Method:      "GET",
@@ -40,9 +43,13 @@ func TestIntegrationMySQLStorage(t *testing.T) {
 	if target.ID == 0 {
 		t.Fatal("created target id is zero")
 	}
+	if target.Job != job {
+		t.Fatalf("created target job=%q, want %s", target.Job, job)
+	}
 
 	result := model.ProbeResult{
 		TargetID:   target.ID,
+		TargetJob:  target.Job,
 		TargetName: target.Name,
 		URL:        target.URL,
 		Success:    true,
@@ -56,6 +63,7 @@ func TestIntegrationMySQLStorage(t *testing.T) {
 	if err := store.InsertProbeResults(ctx, []model.ProbeResult{
 		{
 			TargetID:   target.ID,
+			TargetJob:  target.Job,
 			TargetName: target.Name,
 			URL:        target.URL,
 			Success:    true,
@@ -65,6 +73,7 @@ func TestIntegrationMySQLStorage(t *testing.T) {
 		},
 		{
 			TargetID:   target.ID,
+			TargetJob:  target.Job,
 			TargetName: target.Name,
 			URL:        target.URL,
 			Success:    false,
@@ -77,10 +86,10 @@ func TestIntegrationMySQLStorage(t *testing.T) {
 	}
 
 	if err := store.UpsertAlertEvent(ctx, model.AlertEvent{
-		EventKey:      "integration-event",
+		EventKey:      job + "-event",
 		RuleName:      "failure_rate",
 		Level:         "incident",
-		Scope:         "integration",
+		Scope:         job,
 		AffectedCount: 3,
 		SampleTargets: "integration-target",
 		Message:       "integration event",
@@ -90,6 +99,17 @@ func TestIntegrationMySQLStorage(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("upsert alert event: %v", err)
 	}
+	if err := store.InsertAlert(ctx, model.Alert{
+		TargetID:   target.ID,
+		TargetJob:  target.Job,
+		TargetName: target.Name,
+		RuleName:   "failure_rate",
+		Level:      "incident",
+		Message:    "integration alert",
+		CreatedAt:  time.Now(),
+	}); err != nil {
+		t.Fatalf("insert alert: %v", err)
+	}
 
 	rows, err := store.ListWindowResults(ctx, time.Now().Add(-time.Minute))
 	if err != nil {
@@ -97,5 +117,47 @@ func TestIntegrationMySQLStorage(t *testing.T) {
 	}
 	if len(rows) == 0 {
 		t.Fatal("expected at least one window result")
+	}
+	targetRows, err := store.ListTargetWindowResults(ctx, target.ID, time.Now().Add(-time.Minute), 10)
+	if err != nil {
+		t.Fatalf("list target window results: %v", err)
+	}
+	if len(targetRows) == 0 {
+		t.Fatal("expected at least one target window result")
+	}
+	serviceRows, err := store.ListServiceWindowResults(ctx, job, time.Now().Add(-time.Minute))
+	if err != nil {
+		t.Fatalf("list service window results: %v", err)
+	}
+	if len(serviceRows) == 0 {
+		t.Fatal("expected at least one service window result")
+	}
+	alerts, err := store.ListAlerts(ctx, model.AlertFilter{Since: time.Now().Add(-time.Minute), Job: job, Level: "incident", Rule: "failure_rate", Limit: 10})
+	if err != nil {
+		t.Fatalf("list alerts: %v", err)
+	}
+	if len(alerts) == 0 {
+		t.Fatal("expected at least one alert")
+	}
+	events, err := store.ListAlertEvents(ctx, model.AlertEventFilter{Since: time.Now().Add(-time.Minute), Scope: job, Level: "incident", Rule: "failure_rate", Limit: 10})
+	if err != nil {
+		t.Fatalf("list alert events: %v", err)
+	}
+	if len(events) == 0 {
+		t.Fatal("expected at least one alert event")
+	}
+	ids, err := store.SetJobEnabled(ctx, job, false)
+	if err != nil {
+		t.Fatalf("set job enabled: %v", err)
+	}
+	if len(ids) != 1 || ids[0] != target.ID {
+		t.Fatalf("set job enabled ids=%#v, want target %d", ids, target.ID)
+	}
+	ids, err = store.DeleteJob(ctx, job)
+	if err != nil {
+		t.Fatalf("delete job: %v", err)
+	}
+	if len(ids) != 1 || ids[0] != target.ID {
+		t.Fatalf("delete job ids=%#v, want target %d", ids, target.ID)
 	}
 }
