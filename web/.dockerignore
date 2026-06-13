@@ -1,0 +1,9 @@
+.git
+node_modules
+dist
+dist-ssr
+*.log
+*.local
+.vite
+coverage
+Dockerfile

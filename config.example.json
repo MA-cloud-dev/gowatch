@@ -4,6 +4,7 @@
   "auth": {
     "enabled": true,
     "admin_username": "admin",
+    "admin_password": "admin123",
     "admin_password_hash": "$2a$10$V6WGgAS4sX9LRqfgBbfF9Oh8bOZprV.U0n98TkA0KguQda40E4afK",
     "session_secret": "replace-with-at-least-32-random-characters",
     "session_ttl_minutes": 480,

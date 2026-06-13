@@ -37,6 +37,7 @@ type Config struct {
 type Auth struct {
 	Enabled           bool   `json:"enabled"`
 	AdminUsername     string `json:"admin_username"`
+	AdminPassword     string `json:"admin_password"`
 	AdminPasswordHash string `json:"admin_password_hash"`
 	SessionSecret     string `json:"session_secret"`
 	SessionTTLMinutes int    `json:"session_ttl_minutes"`
@@ -93,8 +94,8 @@ func Load(path string) (Config, error) {
 		if cfg.Auth.AdminUsername == "" {
 			return cfg, errors.New("auth.admin_username is required when auth is enabled")
 		}
-		if cfg.Auth.AdminPasswordHash == "" {
-			return cfg, errors.New("auth.admin_password_hash is required when auth is enabled")
+		if cfg.Auth.AdminPassword == "" && cfg.Auth.AdminPasswordHash == "" {
+			return cfg, errors.New("auth.admin_password or auth.admin_password_hash is required when auth is enabled")
 		}
 		if cfg.Auth.SessionSecret == "" {
 			return cfg, errors.New("auth.session_secret is required when auth is enabled")

@@ -31,6 +31,7 @@ const sessionContextKey contextKey = "gowatch_session"
 type Manager struct {
 	enabled      bool
 	username     string
+	password     string
 	passwordHash string
 	secret       []byte
 	ttl          time.Duration
@@ -57,8 +58,8 @@ func NewManager(cfg config.Auth) (*Manager, error) {
 	if strings.TrimSpace(cfg.AdminUsername) == "" {
 		return nil, errors.New("admin username is required")
 	}
-	if strings.TrimSpace(cfg.AdminPasswordHash) == "" {
-		return nil, errors.New("admin password hash is required")
+	if strings.TrimSpace(cfg.AdminPassword) == "" && strings.TrimSpace(cfg.AdminPasswordHash) == "" {
+		return nil, errors.New("admin password or password hash is required")
 	}
 	if len(cfg.SessionSecret) < 32 {
 		return nil, errors.New("session secret must be at least 32 characters")
@@ -69,6 +70,7 @@ func NewManager(cfg config.Auth) (*Manager, error) {
 	return &Manager{
 		enabled:      true,
 		username:     strings.TrimSpace(cfg.AdminUsername),
+		password:     cfg.AdminPassword,
 		passwordHash: cfg.AdminPasswordHash,
 		secret:       []byte(cfg.SessionSecret),
 		ttl:          cfg.SessionTTL(),
@@ -136,7 +138,7 @@ func (m *Manager) login(w http.ResponseWriter, r *http.Request) {
 		writeAuthError(w, http.StatusBadRequest, "invalid json")
 		return
 	}
-	if req.Username != m.username || bcrypt.CompareHashAndPassword([]byte(m.passwordHash), []byte(req.Password)) != nil {
+	if req.Username != m.username || !m.validPassword(req.Password) {
 		writeAuthError(w, http.StatusUnauthorized, "invalid username or password")
 		return
 	}
@@ -147,6 +149,13 @@ func (m *Manager) login(w http.ResponseWriter, r *http.Request) {
 	}
 	http.SetCookie(w, m.cookie(value, time.Unix(session.Expires, 0)))
 	writeJSON(w, http.StatusOK, LoginResponse{Username: session.Username, CSRFToken: session.CSRF})
+}
+
+func (m *Manager) validPassword(password string) bool {
+	if m.passwordHash != "" {
+		return bcrypt.CompareHashAndPassword([]byte(m.passwordHash), []byte(password)) == nil
+	}
+	return subtle.ConstantTimeCompare([]byte(password), []byte(m.password)) == 1
 }
 
 func (m *Manager) me(w http.ResponseWriter, r *http.Request) {

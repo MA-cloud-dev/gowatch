@@ -232,7 +232,7 @@ func (s *Store) ListTargets(ctx context.Context, enabledOnly bool) ([]model.Targ
 	}
 	defer rows.Close()
 
-	var targets []model.Target
+	targets := make([]model.Target, 0)
 	for rows.Next() {
 		var t model.Target
 		if err := rows.Scan(&t.ID, &t.Job, &t.Name, &t.URL, &t.Method, &t.TimeoutMS, &t.IntervalSec, &t.Enabled, &t.CreatedAt); err != nil {

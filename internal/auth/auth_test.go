@@ -112,6 +112,27 @@ func TestLoginMeAndLogoutFlow(t *testing.T) {
 	}
 }
 
+func TestLoginAcceptsPlainConfigPassword(t *testing.T) {
+	manager, err := NewManager(config.Auth{
+		Enabled:           true,
+		AdminUsername:     "admin",
+		AdminPassword:     "plain-secret",
+		SessionSecret:     strings.Repeat("s", 32),
+		SessionTTLMinutes: 10,
+	})
+	if err != nil {
+		t.Fatalf("new manager: %v", err)
+	}
+
+	req := httptest.NewRequest(http.MethodPost, "/api/auth/login", strings.NewReader(`{"username":"admin","password":"plain-secret"}`))
+	rec := httptest.NewRecorder()
+	manager.AuthHandler().ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
+	}
+}
+
 func TestRejectsExpiredAndTamperedSessions(t *testing.T) {
 	manager := testManager(t)
 	session, value, err := manager.newSession()

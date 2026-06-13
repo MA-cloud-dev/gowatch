@@ -1,0 +1,57 @@
+services:
+  mysql:
+    image: mysql:8
+    container_name: gowatch-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: gowatch
+      MYSQL_USER: gowatch
+      MYSQL_PASSWORD: gowatch_password
+      MYSQL_ROOT_PASSWORD: gowatch_root_password
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - gowatch_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -ugowatch -p$${MYSQL_PASSWORD} --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  backend:
+    image: gowatch-backend:local
+    container_name: gowatch-backend
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    expose:
+      - "8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/healthz >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  frontend:
+    image: gowatch-frontend:local
+    container_name: gowatch-frontend
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "8080:80"
+
+volumes:
+  gowatch_mysql_data:

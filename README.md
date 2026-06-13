@@ -16,7 +16,9 @@ The project intentionally avoids mature monitoring frameworks so the core runtim
 CREATE DATABASE gowatch DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
-2. Copy `config.example.json` to `config.json`, update `mysql_dsn`, replace the admin password hash, and replace `auth.session_secret`.
+2. Copy `config.example.json` to `config.json`, update `mysql_dsn`, replace the admin account password, and replace `auth.session_secret`.
+
+For local development you can set `auth.admin_username` and `auth.admin_password` directly in `config.json`. For production, prefer `auth.admin_password_hash`; when both are set, the hash is used.
 
 Generate a bcrypt password hash:
 
@@ -140,3 +142,51 @@ npm run build
 ```
 
 Commit frontend source changes and make sure the release workflow either commits or generates `web/dist` before `go build`.
+
+## Docker deployment
+
+The Docker setup runs three services:
+
+- `frontend`: Nginx serving the React `dist` build on `http://localhost:8080`.
+- `backend`: the compiled GoWatch backend binary on the internal Compose network.
+- `mysql`: MySQL 8 with the `gowatch_mysql_data` named volume mounted at `/var/lib/mysql`.
+
+Build and start the stack:
+
+```bash
+docker compose up -d --build
+```
+
+Open the console at:
+
+```text
+http://localhost:8080
+```
+
+The frontend container proxies `/api` and `/healthz` to the backend container, so browser requests stay same-origin and do not require CORS. The default Docker login is:
+
+```text
+username: admin
+password: admin123
+```
+
+Check service status and logs:
+
+```bash
+docker compose ps
+docker compose logs backend frontend mysql
+```
+
+Stop the stack while keeping MySQL data:
+
+```bash
+docker compose down
+```
+
+Remove the MySQL data volume when you need a clean database:
+
+```bash
+docker compose down -v
+```
+
+Before exposing this deployment outside a trusted local environment, update `deploy/config.docker.json` and `docker-compose.yml` to replace the MySQL password, admin password or password hash, and `auth.session_secret`. Set `auth.cookie_secure` to `true` when the console is served through HTTPS.
