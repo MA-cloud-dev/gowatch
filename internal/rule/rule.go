@@ -27,6 +27,10 @@ type AlertSender interface {
 	Send(ctx context.Context, alert model.Alert) error
 }
 
+type RunningSource interface {
+	IsRunning() bool
+}
+
 type Config struct {
 	Interval               time.Duration
 	Window                 time.Duration
@@ -44,6 +48,7 @@ type Engine struct {
 	alerts  AlertSender
 	cfg     Config
 	metrics *metrics.Counters
+	running RunningSource
 }
 
 func NewEngine(store Storage, alerts AlertSender, cfg Config, counters ...*metrics.Counters) *Engine {
@@ -53,6 +58,11 @@ func NewEngine(store Storage, alerts AlertSender, cfg Config, counters ...*metri
 		m = counters[0]
 	}
 	return &Engine{store: store, alerts: alerts, cfg: cfg, metrics: m}
+}
+
+func (e *Engine) WithRunningSource(running RunningSource) *Engine {
+	e.running = running
+	return e
 }
 
 func normalizeConfig(cfg Config) Config {
@@ -110,6 +120,10 @@ func (e *Engine) Run(ctx context.Context) {
 }
 
 func (e *Engine) RunOnce(ctx context.Context, now time.Time) error {
+	if e.running != nil && !e.running.IsRunning() {
+		return nil
+	}
+
 	results, err := e.store.ListWindowResults(ctx, now.Add(-e.cfg.Window))
 	if err != nil {
 		return err

@@ -15,6 +15,23 @@ type fakeResultStore struct {
 	batches [][]model.ProbeResult
 }
 
+type fakeRunningSource struct {
+	mu      sync.Mutex
+	running bool
+}
+
+func (f *fakeRunningSource) IsRunning() bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.running
+}
+
+func (f *fakeRunningSource) set(running bool) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.running = running
+}
+
 func (f *fakeResultStore) InsertProbeResult(ctx context.Context, r model.ProbeResult) error {
 	return f.InsertProbeResults(ctx, []model.ProbeResult{r})
 }
@@ -72,6 +89,23 @@ func TestWriteResultsFlushesOnInterval(t *testing.T) {
 	waitFor(t, func() bool { return store.batchCount() == 1 })
 	if got := store.batchSize(0); got != 1 {
 		t.Fatalf("batch size=%d, want 1", got)
+	}
+}
+
+func TestWriteResultsDropsQueuedRowsWhenSystemStopped(t *testing.T) {
+	store := &fakeResultStore{}
+	results := make(chan model.ProbeResult, 10)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	running := &fakeRunningSource{running: true}
+
+	go writeResults(ctx, store, results, 0, 100, 20*time.Millisecond, &metrics.Counters{}, running)
+	results <- model.ProbeResult{TargetID: 1, CheckedAt: time.Now()}
+	running.set(false)
+
+	time.Sleep(80 * time.Millisecond)
+	if got := store.batchCount(); got != 0 {
+		t.Fatalf("batch count=%d, want 0", got)
 	}
 }
 

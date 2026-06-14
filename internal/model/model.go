@@ -14,6 +14,11 @@ type Target struct {
 	CreatedAt   time.Time `json:"created_at"`
 }
 
+type SystemState struct {
+	Running   bool      `json:"running"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
 type ProbeResult struct {
 	TargetID   int64     `json:"target_id"`
 	TargetJob  string    `json:"target_job"`

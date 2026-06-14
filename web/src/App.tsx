@@ -31,6 +31,7 @@ import {
   LockOutlined,
   LogoutOutlined,
   PlusOutlined,
+  PoweroffOutlined,
   ReloadOutlined,
   ThunderboltOutlined,
   UserOutlined,
@@ -56,9 +57,37 @@ function App() {
   const [user, setUser] = useState<AuthUser | null>(null)
   const [checkingAuth, setCheckingAuth] = useState(true)
   const queryClient = useQueryClient()
-  const { notification } = AntdApp.useApp()
+  const { message, modal, notification } = AntdApp.useApp()
   const refreshTimer = useRef<number | undefined>(undefined)
   const lastAggregateNotice = useRef(0)
+
+  const systemStatus = useQuery({
+    queryKey: ['system-status'],
+    queryFn: api.systemStatus,
+    enabled: !!user,
+    refetchInterval: 60000,
+    staleTime: 15000,
+    retry: false,
+  })
+  const refreshRuntimeViews = () => {
+    queryClient.invalidateQueries({ queryKey: ['system-status'] })
+    queryClient.invalidateQueries({ queryKey: ['dashboard-overview'] })
+    queryClient.invalidateQueries({ queryKey: ['dashboard-services'] })
+    queryClient.invalidateQueries({ queryKey: ['runtime-targets'] })
+    queryClient.invalidateQueries({ queryKey: ['runtime-jobs'] })
+    queryClient.invalidateQueries({ queryKey: ['metrics'] })
+  }
+  const systemMutation = useMutation({
+    mutationFn: (running: boolean) => (running ? api.systemStart() : api.systemStop()),
+    onSuccess: (status) => {
+      queryClient.setQueryData(['system-status'], status)
+      refreshRuntimeViews()
+      message.success(status.running ? '系统已启动' : '系统已关闭')
+    },
+    onError: (error) => {
+      message.error((error as Error).message)
+    },
+  })
 
   useEffect(() => {
     const handleUnauthorized = () => {
@@ -96,6 +125,11 @@ function App() {
       queryClient.invalidateQueries({ queryKey: ['dashboard-overview'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard-services'] })
     }
+    const refreshSystem = () => {
+      refreshTargets()
+      queryClient.invalidateQueries({ queryKey: ['system-status'] })
+      queryClient.invalidateQueries({ queryKey: ['metrics'] })
+    }
     source.addEventListener('alert.aggregate', (event) => {
       const now = Date.now()
       if (now - lastAggregateNotice.current > 10000) {
@@ -110,6 +144,7 @@ function App() {
       refreshAlerts()
     })
     source.addEventListener('target.changed', refreshTargets)
+    source.addEventListener('system.changed', refreshSystem)
     source.onerror = () => source.close()
     return () => {
       source.close()
@@ -118,6 +153,21 @@ function App() {
       }
     }
   }, [notification, queryClient, user])
+
+  const toggleSystem = () => {
+    const running = systemStatus.data?.running ?? true
+    if (running) {
+      modal.confirm({
+        title: '关闭系统监控',
+        content: '关闭后将停止所有实例监控和告警写入，历史数据仍可查询。',
+        okText: '关闭系统',
+        okButtonProps: { danger: true },
+        onOk: () => systemMutation.mutate(false),
+      })
+      return
+    }
+    systemMutation.mutate(true)
+  }
 
   const logout = async () => {
     try {
@@ -164,6 +214,18 @@ function App() {
             {page === 'overview' ? '监控总览' : page === 'services' ? '服务与实例' : '告警中心'}
           </Title>
           <Space>
+            <Tag color={(systemStatus.data?.running ?? true) ? 'success' : 'default'} className="system-status-tag">
+              {(systemStatus.data?.running ?? true) ? '系统运行中' : '系统已关闭'}
+            </Tag>
+            <Button
+              danger={systemStatus.data?.running ?? true}
+              icon={<PoweroffOutlined />}
+              loading={systemMutation.isPending}
+              disabled={systemStatus.isLoading}
+              onClick={toggleSystem}
+            >
+              {(systemStatus.data?.running ?? true) ? '关闭系统' : '启动系统'}
+            </Button>
             <Text type="secondary">{user.username}</Text>
             <Button icon={<ReloadOutlined />} onClick={() => queryClient.invalidateQueries()}>
               刷新

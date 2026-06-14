@@ -59,6 +59,10 @@ func main() {
 	if err := store.InitSchema(ctx); err != nil {
 		log.Fatalf("init schema: %v", err)
 	}
+	systemState, err := store.GetSystemState(ctx)
+	if err != nil {
+		log.Fatalf("load system state: %v", err)
+	}
 
 	results := make(chan model.ProbeResult, cfg.ResultQueueSize)
 	targetEvents := make(chan worker.TargetEvent, 4096)
@@ -71,9 +75,14 @@ func main() {
 	}
 	supervisor := worker.NewSupervisor(store, fallbackReconcile, counters)
 	supervisor.WithProbe(worker.NewProbeFunc(cfg.ProbeAllowPrivateTargets))
+	if !systemState.Running {
+		if err := supervisor.SetRunning(ctx, false, results); err != nil {
+			log.Fatalf("apply system state: %v", err)
+		}
+	}
 	go supervisor.RunWithEvents(ctx, results, targetEvents)
 	for i := 0; i < cfg.ResultWriterCount; i++ {
-		go writeResults(ctx, store, results, i, cfg.ResultBatchSize, cfg.ResultFlushInterval(), counters)
+		go writeResults(ctx, store, results, i, cfg.ResultBatchSize, cfg.ResultFlushInterval(), counters, supervisor)
 	}
 	go counters.RunLogger(ctx, cfg.MetricsLogInterval())
 
@@ -89,7 +98,7 @@ func main() {
 		RequiredBadWindows:     cfg.RuleRequiredBadWindows,
 	}
 	alerts := alert.NewAggregator(store, cfg.AlertAggregateWindow(), cfg.AlertAggregateMinTargets, counters).WithEventPublisher(eventHub)
-	go rule.NewEngine(store, alerts, ruleCfg, counters).Run(ctx)
+	go rule.NewEngine(store, alerts, ruleCfg, counters).WithRunningSource(supervisor).Run(ctx)
 
 	adminAPI := target.NewAPIWithEvents(store, worker.NewTargetEventPublisher(targetEvents, counters)).
 		WithEventStream(eventHub).
@@ -126,6 +135,9 @@ func main() {
 				"result_batch_avg_insert_ms":  avgInsertMS,
 			}
 		}).
+		WithSystemRuntime(func(ctx context.Context, running bool) error {
+			return supervisor.SetRunning(ctx, running, results)
+		}).
 		Handler()
 	handler := http.NewServeMux()
 	handler.Handle("/api/auth/", authManager.AuthHandler())
@@ -159,7 +171,7 @@ func main() {
 func writeResults(ctx context.Context, store interface {
 	InsertProbeResult(context.Context, model.ProbeResult) error
 	InsertProbeResults(context.Context, []model.ProbeResult) error
-}, results <-chan model.ProbeResult, writerID int, batchSize int, flushInterval time.Duration, counters *metrics.Counters) {
+}, results <-chan model.ProbeResult, writerID int, batchSize int, flushInterval time.Duration, counters *metrics.Counters, runningSources ...interface{ IsRunning() bool }) {
 	if batchSize <= 0 {
 		batchSize = 500
 	}
@@ -170,8 +182,18 @@ func writeResults(ctx context.Context, store interface {
 	defer ticker.Stop()
 
 	batch := make([]model.ProbeResult, 0, batchSize)
+	isRunning := func() bool {
+		if len(runningSources) == 0 || runningSources[0] == nil {
+			return true
+		}
+		return runningSources[0].IsRunning()
+	}
 	flush := func() {
 		if len(batch) == 0 {
+			return
+		}
+		if !isRunning() {
+			batch = batch[:0]
 			return
 		}
 		rows := append([]model.ProbeResult(nil), batch...)
@@ -196,6 +218,9 @@ func writeResults(ctx context.Context, store interface {
 			flush()
 			return
 		case r := <-results:
+			if !isRunning() {
+				continue
+			}
 			batch = append(batch, r)
 			if len(batch) >= batchSize {
 				flush()

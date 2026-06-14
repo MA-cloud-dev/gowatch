@@ -23,6 +23,8 @@ type Store interface {
 	SetTargetEnabled(ctx context.Context, id int64, enabled bool) error
 	SetJobEnabled(ctx context.Context, job string, enabled bool) ([]int64, error)
 	DeleteJob(ctx context.Context, job string) ([]int64, error)
+	GetSystemState(ctx context.Context) (model.SystemState, error)
+	SetSystemRunning(ctx context.Context, running bool) (model.SystemState, error)
 	ListWindowResults(ctx context.Context, since time.Time) ([]model.ProbeResult, error)
 	ListTargetWindowResults(ctx context.Context, targetID int64, since time.Time, limit int) ([]model.ProbeResult, error)
 	ListServiceWindowResults(ctx context.Context, job string, since time.Time) ([]model.ProbeResult, error)
@@ -60,6 +62,7 @@ type API struct {
 	runtimeTargets  func() any
 	runtimeJobs     func() any
 	metricsSnapshot func() any
+	systemRuntime   func(context.Context, bool) error
 }
 
 func NewAPI(store Store) *API {
@@ -78,6 +81,11 @@ func (a *API) WithRuntimeSnapshots(targets func() any, jobs func() any) *API {
 
 func (a *API) WithMetricsSnapshot(snapshot func() any) *API {
 	a.metricsSnapshot = snapshot
+	return a
+}
+
+func (a *API) WithSystemRuntime(setRunning func(context.Context, bool) error) *API {
+	a.systemRuntime = setRunning
 	return a
 }
 
@@ -108,6 +116,9 @@ func (a *API) Handler() http.Handler {
 	mux.HandleFunc("GET /api/runtime/targets", a.runtimeTargetsSnapshot)
 	mux.HandleFunc("GET /api/runtime/jobs", a.runtimeJobsSnapshot)
 	mux.HandleFunc("GET /api/metrics", a.metrics)
+	mux.HandleFunc("GET /api/system/status", a.systemStatus)
+	mux.HandleFunc("POST /api/system/start", a.systemStart)
+	mux.HandleFunc("POST /api/system/stop", a.systemStop)
 	return mux
 }
 
@@ -575,6 +586,49 @@ func (a *API) metrics(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, a.metricsSnapshot())
+}
+
+func (a *API) systemStatus(w http.ResponseWriter, r *http.Request) {
+	state, err := a.store.GetSystemState(r.Context())
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, a.systemStatusResponse(state))
+}
+
+func (a *API) systemStart(w http.ResponseWriter, r *http.Request) {
+	a.setSystemRunning(w, r, true)
+}
+
+func (a *API) systemStop(w http.ResponseWriter, r *http.Request) {
+	a.setSystemRunning(w, r, false)
+}
+
+func (a *API) setSystemRunning(w http.ResponseWriter, r *http.Request, running bool) {
+	state, err := a.store.SetSystemRunning(r.Context(), running)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err)
+		return
+	}
+	if a.systemRuntime != nil {
+		if err := a.systemRuntime(r.Context(), running); err != nil {
+			writeError(w, http.StatusInternalServerError, err)
+			return
+		}
+	}
+	payload := a.systemStatusResponse(state)
+	a.publishStream("system.changed", payload)
+	writeJSON(w, http.StatusOK, payload)
+}
+
+func (a *API) systemStatusResponse(state model.SystemState) map[string]any {
+	activeTotal, _ := a.activeRuntimeCounts()
+	return map[string]any{
+		"running":        state.Running,
+		"updated_at":     state.UpdatedAt,
+		"active_targets": activeTotal,
+	}
 }
 
 func (a *API) publish(eventType string, targetID int64) {

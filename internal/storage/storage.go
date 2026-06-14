@@ -95,6 +95,12 @@ func (s *Store) InitSchema(ctx context.Context) error {
 			UNIQUE KEY uniq_event_key(event_key),
 			INDEX idx_rule_scope_time(rule_name, scope, last_seen_at)
 		)`,
+		`CREATE TABLE IF NOT EXISTS system_state (
+			name VARCHAR(64) PRIMARY KEY,
+			running TINYINT(1) NOT NULL DEFAULT 1,
+			updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3)
+		)`,
+		`INSERT IGNORE INTO system_state (name, running) VALUES ('default', 1)`,
 	}
 	for _, stmt := range statements {
 		if _, err := s.db.ExecContext(ctx, stmt); err != nil {
@@ -189,6 +195,36 @@ func (s *Store) indexExists(ctx context.Context, tableName string, indexName str
 		tableName, indexName,
 	).Scan(&count)
 	return count > 0, err
+}
+
+func (s *Store) GetSystemState(ctx context.Context) (model.SystemState, error) {
+	var state model.SystemState
+	err := s.db.QueryRowContext(ctx,
+		`SELECT running, updated_at FROM system_state WHERE name = 'default'`,
+	).Scan(&state.Running, &state.UpdatedAt)
+	if err == sql.ErrNoRows {
+		if _, insertErr := s.db.ExecContext(ctx, `INSERT INTO system_state (name, running) VALUES ('default', 1)`); insertErr != nil {
+			return model.SystemState{}, insertErr
+		}
+		return s.GetSystemState(ctx)
+	}
+	if err != nil {
+		return model.SystemState{}, err
+	}
+	return state, nil
+}
+
+func (s *Store) SetSystemRunning(ctx context.Context, running bool) (model.SystemState, error) {
+	_, err := s.db.ExecContext(ctx,
+		`INSERT INTO system_state (name, running, updated_at)
+		VALUES ('default', ?, CURRENT_TIMESTAMP(3))
+		ON DUPLICATE KEY UPDATE running = VALUES(running), updated_at = CURRENT_TIMESTAMP(3)`,
+		running,
+	)
+	if err != nil {
+		return model.SystemState{}, err
+	}
+	return s.GetSystemState(ctx)
 }
 
 func (s *Store) CreateTarget(ctx context.Context, t model.Target) (model.Target, error) {

@@ -72,6 +72,10 @@ body {
   border-bottom: 1px solid #e8ecf3;
 }
 
+.system-status-tag {
+  margin-inline-end: 0;
+}
+
 .page-title {
   margin: 0 !important;
 }

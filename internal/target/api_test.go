@@ -18,6 +18,7 @@ type fakeAPIStore struct {
 	results     []model.ProbeResult
 	alerts      []model.Alert
 	alertEvents []model.AlertEvent
+	systemState model.SystemState
 }
 
 func (f *fakeAPIStore) CreateTarget(ctx context.Context, target model.Target) (model.Target, error) {
@@ -99,6 +100,18 @@ func (f *fakeAPIStore) DeleteJob(ctx context.Context, job string) ([]int64, erro
 	}
 	f.targets = kept
 	return ids, nil
+}
+
+func (f *fakeAPIStore) GetSystemState(ctx context.Context) (model.SystemState, error) {
+	if f.systemState.UpdatedAt.IsZero() {
+		f.systemState = model.SystemState{Running: true, UpdatedAt: time.Now()}
+	}
+	return f.systemState, nil
+}
+
+func (f *fakeAPIStore) SetSystemRunning(ctx context.Context, running bool) (model.SystemState, error) {
+	f.systemState = model.SystemState{Running: running, UpdatedAt: time.Now()}
+	return f.systemState, nil
 }
 
 func (f *fakeAPIStore) ListWindowResults(ctx context.Context, since time.Time) ([]model.ProbeResult, error) {
@@ -359,6 +372,86 @@ func TestRuntimeAndMetricsEndpoints(t *testing.T) {
 		if rec.Code != http.StatusOK {
 			t.Fatalf("%s status=%d body=%s", tc.path, rec.Code, rec.Body.String())
 		}
+	}
+}
+
+func TestSystemStatusEndpoint(t *testing.T) {
+	store := &fakeAPIStore{systemState: model.SystemState{Running: false, UpdatedAt: time.Now()}}
+	api := NewAPI(store).WithRuntimeSnapshots(
+		func() any { return []map[string]any{{"target_id": 1, "target_job": "payment"}} },
+		func() any { return map[string]any{} },
+	)
+	req := httptest.NewRequest(http.MethodGet, "/api/system/status", nil)
+	rec := httptest.NewRecorder()
+
+	api.Handler().ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	var got map[string]any
+	if err := json.NewDecoder(rec.Body).Decode(&got); err != nil {
+		t.Fatalf("decode response: %v", err)
+	}
+	if got["running"] != false || got["active_targets"].(float64) != 1 {
+		t.Fatalf("system status=%#v", got)
+	}
+}
+
+func TestSystemStartStopEndpointsDriveRuntime(t *testing.T) {
+	store := &fakeAPIStore{targets: []model.Target{
+		{ID: 1, Job: "payment", Name: "payment-1", Enabled: true},
+	}}
+	running := true
+	runtimeCalls := 0
+	api := NewAPI(store).
+		WithRuntimeSnapshots(
+			func() any {
+				if !running {
+					return []map[string]any{}
+				}
+				return []map[string]any{{"target_id": 1, "target_job": "payment"}}
+			},
+			func() any { return map[string]any{} },
+		).
+		WithSystemRuntime(func(ctx context.Context, next bool) error {
+			runtimeCalls++
+			running = next
+			return nil
+		})
+
+	req := httptest.NewRequest(http.MethodPost, "/api/system/stop", nil)
+	rec := httptest.NewRecorder()
+	api.Handler().ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("stop status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	if store.targets[0].Enabled != true {
+		t.Fatalf("system stop changed target enabled: %#v", store.targets[0])
+	}
+	var stopped map[string]any
+	if err := json.NewDecoder(rec.Body).Decode(&stopped); err != nil {
+		t.Fatalf("decode stopped response: %v", err)
+	}
+	if stopped["running"] != false || stopped["active_targets"].(float64) != 0 {
+		t.Fatalf("stopped=%#v", stopped)
+	}
+
+	req = httptest.NewRequest(http.MethodPost, "/api/system/start", nil)
+	rec = httptest.NewRecorder()
+	api.Handler().ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("start status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	var started map[string]any
+	if err := json.NewDecoder(rec.Body).Decode(&started); err != nil {
+		t.Fatalf("decode started response: %v", err)
+	}
+	if started["running"] != true || started["active_targets"].(float64) != 1 {
+		t.Fatalf("started=%#v", started)
+	}
+	if runtimeCalls != 2 {
+		t.Fatalf("runtime calls=%d, want 2", runtimeCalls)
 	}
 }
 

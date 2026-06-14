@@ -201,6 +201,12 @@ export type RuntimeJobs = {
   jobs: Record<string, { job: string; active_targets: number }>
 }
 
+export type SystemStatus = {
+  running: boolean
+  active_targets: number
+  updated_at: string
+}
+
 export type AuthUser = {
   username: string
   csrf_token?: string

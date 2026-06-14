@@ -1,6 +1,7 @@
 package rule
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -139,6 +140,50 @@ func TestEvaluateBorderlineSlowDoesNotTriggerHighLatency(t *testing.T) {
 	alerts := Evaluate(results, now, cfg)
 	if hasRule(alerts, RuleHighLatency) {
 		t.Fatalf("unexpected %s alert for borderline latency: %#v", RuleHighLatency, alerts)
+	}
+}
+
+type fakeRuleStore struct {
+	listCalls int
+}
+
+func (f *fakeRuleStore) ListWindowResults(ctx context.Context, since time.Time) ([]model.ProbeResult, error) {
+	f.listCalls++
+	return nil, nil
+}
+
+func (f *fakeRuleStore) RecentAlertExists(ctx context.Context, targetID int64, ruleName string, since time.Time) (bool, error) {
+	return false, nil
+}
+
+type fakeAlertSender struct {
+	sent int
+}
+
+func (f *fakeAlertSender) Send(ctx context.Context, alert model.Alert) error {
+	f.sent++
+	return nil
+}
+
+type staticRunningSource bool
+
+func (s staticRunningSource) IsRunning() bool {
+	return bool(s)
+}
+
+func TestEngineRunOnceSkipsStorageWhenSystemStopped(t *testing.T) {
+	store := &fakeRuleStore{}
+	alerts := &fakeAlertSender{}
+	engine := NewEngine(store, alerts, Config{}).WithRunningSource(staticRunningSource(false))
+
+	if err := engine.RunOnce(context.Background(), time.Now()); err != nil {
+		t.Fatalf("run once: %v", err)
+	}
+	if store.listCalls != 0 {
+		t.Fatalf("list calls=%d, want 0", store.listCalls)
+	}
+	if alerts.sent != 0 {
+		t.Fatalf("sent alerts=%d, want 0", alerts.sent)
 	}
 }
 

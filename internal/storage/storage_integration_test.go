@@ -26,6 +26,32 @@ func TestIntegrationMySQLStorage(t *testing.T) {
 	if err := store.InitSchema(ctx); err != nil {
 		t.Fatalf("init schema: %v", err)
 	}
+	initialState, err := store.GetSystemState(ctx)
+	if err != nil {
+		t.Fatalf("get initial system state: %v", err)
+	}
+	if !initialState.Running {
+		if _, err := store.SetSystemRunning(ctx, true); err != nil {
+			t.Fatalf("restore existing stopped system state: %v", err)
+		}
+	}
+	stoppedState, err := store.SetSystemRunning(ctx, false)
+	if err != nil {
+		t.Fatalf("set system stopped: %v", err)
+	}
+	if stoppedState.Running {
+		t.Fatal("system state should be stopped")
+	}
+	readStoppedState, err := store.GetSystemState(ctx)
+	if err != nil {
+		t.Fatalf("read stopped system state: %v", err)
+	}
+	if readStoppedState.Running {
+		t.Fatal("stored system state should remain stopped")
+	}
+	if _, err := store.SetSystemRunning(ctx, true); err != nil {
+		t.Fatalf("restore system running: %v", err)
+	}
 
 	job := fmt.Sprintf("integration-%d", time.Now().UnixNano())
 	target, err := store.CreateTarget(ctx, model.Target{

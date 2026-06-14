@@ -53,12 +53,14 @@ type Supervisor struct {
 	metrics *metrics.Counters
 
 	mu       sync.Mutex
+	running  bool
 	runtimes map[int64]*targetRuntime
 }
 
 type targetRuntime struct {
 	target    model.Target
 	cancel    context.CancelFunc
+	done      chan struct{}
 	startedAt time.Time
 
 	lastProbeAt time.Time
@@ -112,6 +114,7 @@ func NewSupervisor(source TargetSource, refresh time.Duration, counters ...*metr
 		refresh:  refresh,
 		probe:    Probe,
 		metrics:  m,
+		running:  true,
 		runtimes: make(map[int64]*targetRuntime),
 	}
 }
@@ -165,11 +168,15 @@ func (s *Supervisor) RunWithEvents(ctx context.Context, results chan<- model.Pro
 	defer ticker.Stop()
 	defer s.stopAll()
 
-	if err := s.Reconcile(ctx, results); err != nil {
-		if s.metrics != nil {
-			s.metrics.IncSupervisorReconcileFailure()
+	if s.IsRunning() {
+		if err := s.Reconcile(ctx, results); err != nil {
+			if s.metrics != nil {
+				s.metrics.IncSupervisorReconcileFailure()
+			}
+			log.Printf("worker supervisor initial reconcile failed: %v", err)
 		}
-		log.Printf("worker supervisor initial reconcile failed: %v", err)
+	} else {
+		log.Printf("worker supervisor initial reconcile skipped: system is stopped")
 	}
 
 	for {
@@ -198,12 +205,44 @@ func (s *Supervisor) RunWithEvents(ctx context.Context, results chan<- model.Pro
 	}
 }
 
+func (s *Supervisor) IsRunning() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.running
+}
+
+func (s *Supervisor) SetRunning(ctx context.Context, running bool, results chan<- model.ProbeResult) error {
+	s.mu.Lock()
+	changed := s.running != running
+	s.running = running
+	s.mu.Unlock()
+
+	if !running {
+		s.stopAll()
+		if changed {
+			log.Printf("worker supervisor system stopped")
+		}
+		return nil
+	}
+	if changed {
+		log.Printf("worker supervisor system started")
+	}
+	return s.Reconcile(ctx, results)
+}
+
 func (s *Supervisor) ApplyTargetEvent(ctx context.Context, event TargetEvent, results chan<- model.ProbeResult) error {
 	if event.TargetID <= 0 {
 		return nil
 	}
 	if s.metrics != nil {
 		s.metrics.IncTargetEventApplied()
+	}
+	if !s.IsRunning() {
+		switch event.Type {
+		case TargetDisabled, TargetDeleted:
+			s.stopTarget(event.TargetID)
+		}
+		return nil
 	}
 	switch event.Type {
 	case TargetDisabled, TargetDeleted:
@@ -233,6 +272,10 @@ func (s *Supervisor) ApplyTargetEvent(ctx context.Context, event TargetEvent, re
 func (s *Supervisor) Reconcile(ctx context.Context, results chan<- model.ProbeResult) error {
 	if s.metrics != nil {
 		s.metrics.IncSupervisorReconcile()
+	}
+	if !s.IsRunning() {
+		s.stopAll()
+		return nil
 	}
 	targets, err := s.source.ListTargets(ctx, true)
 	if err != nil {
@@ -278,37 +321,49 @@ func (s *Supervisor) upsertTarget(ctx context.Context, target model.Target, resu
 
 func (s *Supervisor) stopTarget(id int64) {
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	if rt, ok := s.runtimes[id]; ok {
 		rt.cancel()
 		delete(s.runtimes, id)
+		s.mu.Unlock()
+		<-rt.done
 		if s.metrics != nil {
 			s.metrics.IncSupervisorStoppedTarget()
 		}
 		log.Printf("worker supervisor stopped target_id=%d job=%s target_name=%s", rt.target.ID, rt.target.Job, rt.target.Name)
+		return
 	}
+	s.mu.Unlock()
 }
 
 func (s *Supervisor) startTargetLocked(ctx context.Context, target model.Target, results chan<- model.ProbeResult) {
 	targetCtx, cancel := context.WithCancel(ctx)
-	rt := &targetRuntime{target: target, cancel: cancel, startedAt: time.Now()}
+	rt := &targetRuntime{target: target, cancel: cancel, done: make(chan struct{}), startedAt: time.Now()}
 	s.runtimes[target.ID] = rt
 	if s.metrics != nil {
 		s.metrics.IncSupervisorStartedTarget()
 	}
-	go s.runTarget(targetCtx, rt, results)
+	go func() {
+		defer close(rt.done)
+		s.runTarget(targetCtx, rt, results)
+	}()
 	log.Printf("worker supervisor started target_id=%d job=%s target_name=%s interval_sec=%d", target.ID, target.Job, target.Name, target.IntervalSec)
 }
 
 func (s *Supervisor) stopAll() {
 	s.mu.Lock()
-	defer s.mu.Unlock()
+	runtimes := make([]*targetRuntime, 0, len(s.runtimes))
 	for id, rt := range s.runtimes {
 		rt.cancel()
 		delete(s.runtimes, id)
+		runtimes = append(runtimes, rt)
 		if s.metrics != nil {
 			s.metrics.IncSupervisorStoppedTarget()
 		}
+	}
+	s.mu.Unlock()
+
+	for _, rt := range runtimes {
+		<-rt.done
 	}
 }
 

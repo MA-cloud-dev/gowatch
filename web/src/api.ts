@@ -9,6 +9,7 @@ import type {
   RuntimeJobs,
   RuntimeTarget,
   ServiceDashboard,
+  SystemStatus,
   Target,
   TargetSeries,
 } from './types'
@@ -98,6 +99,9 @@ export const api = {
   runtimeTargets: (params: QueryParams = {}) => request<RuntimeTarget[]>(`/api/runtime/targets${qs(params)}`),
   runtimeJobs: () => request<RuntimeJobs>('/api/runtime/jobs'),
   metrics: () => request<MetricsSnapshot>('/api/metrics'),
+  systemStatus: () => request<SystemStatus>('/api/system/status'),
+  systemStart: () => request<SystemStatus>('/api/system/start', { method: 'POST' }),
+  systemStop: () => request<SystemStatus>('/api/system/stop', { method: 'POST' }),
   dashboardOverview: (window = '15m') => request<DashboardOverview>(`/api/dashboard/overview${qs({ window })}`),
   dashboardServices: (params: QueryParams = {}) => request<ServiceDashboard>(`/api/dashboard/services${qs(params)}`),
   overview: (window = '15m') => request<OverviewStats>(`/api/stats/overview${qs({ window })}`),

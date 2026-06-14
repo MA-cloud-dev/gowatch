@@ -156,6 +156,83 @@ func TestSupervisorReconcileRemovesAndRestartsTargets(t *testing.T) {
 	}
 }
 
+func TestSupervisorSystemStopBlocksEventsAndStartReconcilesEnabledTargets(t *testing.T) {
+	source := &fakeSupervisorSource{targets: []model.Target{
+		{ID: 1, Job: "payment", Name: "payment-1", URL: "http://example.com/ok", Method: "GET", IntervalSec: 1, Enabled: true},
+	}}
+	results := make(chan model.ProbeResult, 10)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	supervisor := NewSupervisor(source, time.Hour).WithProbe(func(ctx context.Context, target model.Target) model.ProbeResult {
+		return model.ProbeResult{TargetID: target.ID, TargetJob: target.Job, TargetName: target.Name, Success: true, CheckedAt: time.Now()}
+	})
+	if err := supervisor.Reconcile(ctx, results); err != nil {
+		t.Fatalf("initial reconcile: %v", err)
+	}
+	if got := supervisor.runtimeCount(); got != 1 {
+		t.Fatalf("runtime count=%d, want 1", got)
+	}
+
+	if err := supervisor.SetRunning(ctx, false, results); err != nil {
+		t.Fatalf("stop system: %v", err)
+	}
+	if got := supervisor.runtimeCount(); got != 0 {
+		t.Fatalf("runtime count after stop=%d, want 0", got)
+	}
+
+	source.set([]model.Target{
+		{ID: 1, Job: "payment", Name: "payment-1", URL: "http://example.com/ok", Method: "GET", IntervalSec: 1, Enabled: true},
+		{ID: 2, Job: "payment", Name: "payment-2", URL: "http://example.com/ok", Method: "GET", IntervalSec: 1, Enabled: true},
+	})
+	if err := supervisor.ApplyTargetEvent(ctx, TargetEvent{Type: TargetCreated, TargetID: 2}, results); err != nil {
+		t.Fatalf("apply create while stopped: %v", err)
+	}
+	if got := supervisor.runtimeCount(); got != 0 {
+		t.Fatalf("runtime count while stopped=%d, want 0", got)
+	}
+
+	if err := supervisor.SetRunning(ctx, true, results); err != nil {
+		t.Fatalf("start system: %v", err)
+	}
+	if got := supervisor.runtimeCount(); got != 2 {
+		t.Fatalf("runtime count after start=%d, want 2", got)
+	}
+}
+
+func TestSupervisorStopCancelsSlowProbeWithoutWritingResult(t *testing.T) {
+	source := &fakeSupervisorSource{targets: []model.Target{
+		{ID: 1, Job: "payment", Name: "payment-slow", URL: "http://example.com/slow", Method: "GET", IntervalSec: 1, Enabled: true},
+	}}
+	results := make(chan model.ProbeResult, 10)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	probeStarted := make(chan struct{})
+	supervisor := NewSupervisor(source, time.Hour).WithProbe(func(ctx context.Context, target model.Target) model.ProbeResult {
+		close(probeStarted)
+		<-ctx.Done()
+		return model.ProbeResult{TargetID: target.ID, TargetJob: target.Job, TargetName: target.Name, Success: false, CheckedAt: time.Now()}
+	})
+	if err := supervisor.Reconcile(ctx, results); err != nil {
+		t.Fatalf("reconcile: %v", err)
+	}
+	select {
+	case <-probeStarted:
+	case <-time.After(time.Second):
+		t.Fatal("probe did not start")
+	}
+
+	if err := supervisor.SetRunning(ctx, false, results); err != nil {
+		t.Fatalf("stop system: %v", err)
+	}
+	select {
+	case result := <-results:
+		t.Fatalf("unexpected result after canceled probe: %#v", result)
+	case <-time.After(100 * time.Millisecond):
+	}
+}
+
 func TestSupervisorSnapshotGroupsTargetsByJob(t *testing.T) {
 	source := &fakeSupervisorSource{targets: []model.Target{
 		{ID: 1, Job: "payment", Name: "payment-1", URL: "http://example.com/ok", Method: "GET", IntervalSec: 1, Enabled: true},
